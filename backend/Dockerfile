@@ -26,7 +26,7 @@ RUN pip install --no-cache-dir -r requirements.txt -r requirements-analyzers.txt
 COPY backend /app
 COPY sample-repositories /app/sample-repositories
 
-RUN chown -R codeguard:codeguard /app
+RUN mkdir /ipc && touch /ipc/.init && chown -R codeguard:codeguard /app /ipc
 USER codeguard
 
 EXPOSE 8000

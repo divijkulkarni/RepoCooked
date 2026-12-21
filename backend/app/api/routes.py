@@ -21,6 +21,7 @@ from app.core.config import get_settings
 from app.core.database import get_db
 from app.core.security import SecurityValidationError, safe_resolve_child, validate_branch_name, validate_github_repo_url
 from app.engines.analyzers import get_analyzer_availability
+from functools import lru_cache
 from app.models.entities import Finding, Repository, Scan
 from app.schemas.api import (
     CreateRepoRequest,
@@ -98,6 +99,12 @@ def _repo_to_response(repo: Repository) -> RepositoryResponse:
     )
 
 
+@lru_cache(maxsize=1)
+def _production_tools():
+    # Installed CLI versions are fixed for the lifetime of this image.
+    return get_analyzer_availability()
+
+
 @router.get("/health", response_model=HealthResponse, tags=["System"])
 def health_check(db: Db) -> HealthResponse:
     """Report API, database, AI provider, and analyzer availability."""
@@ -146,6 +153,8 @@ def register_repository(payload: CreateRepoRequest, db: Db) -> RepositoryRespons
     except SecurityValidationError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
+    if cfg.app_env == "production":
+        quota_lock(db)
     existing = db.scalar(select(Repository).where(Repository.account_id == account(), Repository.url == parsed.canonical_url))
     if existing is not None:
         return _repo_to_response(existing)
@@ -185,6 +194,11 @@ def create_scan(
         raise HTTPException(status_code=400, detail="Select at least one tool.")
     cfg = get_settings()
     if cfg.app_env == "production":
+        if payload.selected_analyzers:
+            from app.engines.analyzers import get_all_adapters
+            allowed = {adapter.name for adapter in get_all_adapters()}
+            if len(payload.selected_analyzers) > len(allowed) or not set(payload.selected_analyzers) <= allowed:
+                raise HTTPException(400, "Unknown or excessive analyzer selection.")
         quota_lock(db)
         identity = account()
         if not identity.startswith("github:"):
@@ -540,7 +554,7 @@ def get_settings_status(db: Db) -> SettingsStatusResponse:
             "scan_total_timeout_seconds": cfg.scan_total_timeout_seconds,
         },
         benchmark=latest_benchmark(),
-        analyzers=get_analyzer_availability(),
+        analyzers=_production_tools() if cfg.app_env == "production" else get_analyzer_availability(),
         usage={
             "repositories": repo_count,
             "scans": scan_count,

@@ -21,10 +21,11 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: [sh, -c, "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"]
-    environment: &runtime
+    command: [sh, -c, "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log --no-proxy-headers"]
+    environment:
       APP_ENV: production
       DATABASE_URL: ${DATABASE_URL:?required}
+      RC_CADDY: '1'
       PUBLIC_ORIGIN: https://${PUBLIC_HOST:?required}
       CORS_ORIGINS: https://${PUBLIC_HOST:?required}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?required}
@@ -55,12 +56,70 @@ services:
     depends_on:
       backend:
         condition: service_healthy
-    environment: *runtime
+    environment:
+      APP_ENV: production
+      DATABASE_URL: ${DATABASE_URL:?required}
+      ALLOW_LOCAL_SAMPLES: 'false'
+      AI_PROVIDER: ${AI_PROVIDER:-deterministic}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      HOME: /tmp
+    volumes: ["job_ipc:/ipc"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: ["/tmp:size=64m,nosuid,nodev,noexec"]
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 64
+  egress:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.egress
+    command: [python, -m, app.egress]
+    restart: unless-stopped
+    networks: [analysis, outbound]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 96m
+    pids_limit: 32
+    healthcheck:
+      test: [CMD, python, -c, 'import socket; socket.create_connection(("127.0.0.1",3128),3).close()']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  runner:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: [python, -m, app.sandbox]
+    restart: unless-stopped
+    depends_on:
+      worker:
+        condition: service_started
+      egress:
+        condition: service_healthy
+    networks: [analysis]
+    volumes: ["job_ipc:/ipc:ro"]
+    environment:
+      DATABASE_URL: "sqlite:///:memory:"
+      AI_PROVIDER: deterministic
+      ALLOW_LOCAL_SAMPLES: 'false'
+      HOME: /tmp
+      RC_ISOLATED: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      HTTPS_PROXY: http://egress:3128
+      https_proxy: http://egress:3128
+      HTTP_PROXY: http://egress:3128
+      http_proxy: http://egress:3128
+      NO_PROXY: localhost,127.0.0.1
+      no_proxy: localhost,127.0.0.1
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     tmpfs: ["/tmp:size=768m,nosuid,nodev,noexec"]
-    mem_limit: 2g
+    mem_limit: 1700m
     cpus: 2.0
     pids_limit: 128
   frontend:
@@ -81,3 +140,8 @@ volumes:
   production_db:
   caddy_data:
   caddy_config:
+  job_ipc:
+networks:
+  analysis:
+    internal: true
+  outbound: {}

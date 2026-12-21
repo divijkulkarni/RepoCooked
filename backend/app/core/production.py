@@ -1,5 +1,8 @@
 """Same-origin GitHub OAuth and production request controls."""
 import base64
+import os
+import ipaddress
+from sqlalchemy.exc import OperationalError
 import contextvars
 import hashlib
 import hmac
@@ -20,7 +23,34 @@ def account():
     return _identity.get()
 
 def quota_lock(db):
-    db.execute(text('SELECT pg_advisory_xact_lock(782419)'))
+    # The count after the lock must see the previous submitter's commit.
+    db.execute(text("SET TRANSACTION ISOLATION LEVEL READ COMMITTED"))
+    db.execute(text("SET LOCAL lock_timeout = '3s'"))
+    try:
+        db.execute(text('SELECT pg_advisory_xact_lock(782419)'))
+    except OperationalError as exc:
+        db.rollback()
+        if getattr(exc.orig, 'sqlstate', '') == '55P03':
+            raise HTTPException(503, 'Queue busy. Retry shortly.', headers={'Retry-After':'3'}) from None
+        raise
+
+
+def client_bucket(request):
+    peer = request.client.host if request.client else "unknown"
+    if os.getenv("RC_CADDY") == "1":
+        peer = request.headers.get("x-repocooked-ip", peer)
+    try:
+        addr = ipaddress.ip_address(peer)
+        if addr.version == 6:
+            return str(addr.ipv4_mapped or ipaddress.ip_network((addr, 64), strict=False))
+        return str(addr)
+    except ValueError:
+        return "unknown"
+
+
+def throttle():
+    return JSONResponse({"detail": "Too many requests. Retry in one minute."}, 429,
+                        headers={"Retry-After": "60", "Cache-Control": "no-store"})
 
 def sign(value, ttl):
     data = base64.urlsafe_b64encode(json.dumps([value, int(time.time())+ttl]).encode()).decode()
@@ -56,12 +86,20 @@ def install(app):
     @app.middleware('http')
     async def guard(request: Request, call_next):
         path = request.url.path
+        if path.startswith('/api/'):
+            key = client_bucket(request)
+            if limited(('ip', key), 240):
+                return throttle()
+            if path in {'/api/auth/login', '/api/auth/callback'} and limited((path, key), 12):
+                return throttle()
+            if request.method == 'POST' and path in {'/api/repos', '/api/scans'} and limited(('write', key), 30):
+                return throttle()
         if path.startswith('/api/') and path not in {'/api/health','/api/auth/me','/api/auth/login','/api/auth/callback'}:
             identity = verify(request.cookies.get('rc_session'))
             if not isinstance(identity,str) or not identity.startswith('github:'):
                 return JSONResponse({'detail':'Sign in with GitHub.'},401)
             if limited(identity, 120):
-                return JSONResponse({'detail':'Rate limit exceeded.'},429,headers={'Retry-After':'60'})
+                return throttle()
             if request.method not in {'GET','HEAD','OPTIONS'} and request.headers.get('origin') != cfg.public_origin:
                 return JSONResponse({'detail':'Invalid request origin.'},403)
             token = _identity.set(identity)
@@ -80,7 +118,7 @@ def install(app):
         return response
     @app.get('/api/auth/callback')
     async def callback(request: Request, code: str, state: str):
-        if not secrets.compare_digest(verify(request.cookies.get('rc_state')) or '',state) or not state:
+        if not state.isascii() or not secrets.compare_digest(verify(request.cookies.get('rc_state')) or '',state) or not state:
             raise HTTPException(400,'Invalid OAuth state.')
         async with httpx.AsyncClient(timeout=10,follow_redirects=False) as client:
             result = await client.post('https://github.com/login/oauth/access_token',data={'client_id':cfg.github_client_id,'client_secret':cfg.github_client_secret,'code':code,'redirect_uri':cfg.public_origin+'/api/auth/callback'},headers={'Accept':'application/json'})

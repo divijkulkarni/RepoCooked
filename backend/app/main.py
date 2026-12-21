@@ -31,7 +31,7 @@ def create_app(*, desktop: bool = False) -> FastAPI:
             "Tree-sitter context extraction, explainable heuristic risk scoring, TF-IDF finding clustering, "
             "and Pydantic-validated AI explanations with strict secret redaction."
         ),
-        version="0.3.0",
+        version="0.4.3",
         lifespan=lifespan,
         docs_url=None if cfg.app_env == "production" else "/docs",
         redoc_url=None if cfg.app_env == "production" else "/redoc",
@@ -71,7 +71,7 @@ def create_app(*, desktop: bool = False) -> FastAPI:
             return RedirectResponse("/home")
         return {
             "service": "RepoCooked",
-            "version": "0.3.0",
+            "version": "0.4.3",
             "docs": "/docs",
             "health": "/api/health",
         }

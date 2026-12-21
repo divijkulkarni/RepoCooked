@@ -9,7 +9,9 @@
         max_size 64KB
     }
     handle /api/* {
-        reverse_proxy backend:8000
+        reverse_proxy backend:8000 {
+            header_up X-RepoCooked-IP {http.request.remote.host}
+        }
     }
     handle {
         root * /srv

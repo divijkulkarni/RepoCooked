@@ -6,6 +6,7 @@ Never executes repository code or runs dependency installation scripts.
 from __future__ import annotations
 
 import logging
+import os
 import shutil
 import tempfile
 import zipfile
@@ -130,7 +131,10 @@ def _follow_safe_get(
     """Perform HTTPS GET with manual redirect validation against SSRF/host allowlist."""
     current_url = url
     for _ in range(max_redirects + 1):
-        validate_outbound_url(current_url, allowed_hosts=allowed_hosts, resolve_dns=True)
+        # Only the internal runner delegates DNS to the pinned CONNECT relay.
+        relay = (os.getenv("RC_ISOLATED") == "1" and
+                 os.getenv("HTTPS_PROXY") == "http://egress:3128")
+        validate_outbound_url(current_url, allowed_hosts=allowed_hosts, resolve_dns=not relay)
         if stream:
             req = client.build_request("GET", current_url, headers=headers)
             resp = client.send(req, stream=True)
