@@ -35,3 +35,8 @@ codeguard-list*.csv
 backend/benchmark-results.json
 
 .env.production
+
+.env
+.env.*
+!.env.example
+!.env.production.example
