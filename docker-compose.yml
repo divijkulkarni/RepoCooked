@@ -1,0 +1,61 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-codeguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-codeguard_dev_only}
+      POSTGRES_DB: ${POSTGRES_DB:-codeguard}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - codeguard_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-codeguard} -d ${POSTGRES_DB:-codeguard}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      APP_ENV: development
+      SAMPLES_DIR: /app/sample-repositories
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-codeguard}:${POSTGRES_PASSWORD:-codeguard_dev_only}@db:5432/${POSTGRES_DB:-codeguard}
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      ALLOW_LOCAL_SAMPLES: "true"
+      AI_PROVIDER: ${AI_PROVIDER:-deterministic}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      SEMGREP_CONFIG: ${SEMGREP_CONFIG:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    security_opt:
+      - no-new-privileges:true
+    read_only: false
+    tmpfs:
+      - /tmp:size=512m,noexec,nosuid,nodev
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      CODEGUARD_PROXY: http://backend:8000
+    ports:
+      - "127.0.0.1:5173:5173"
+
+volumes:
+  codeguard_pgdata:

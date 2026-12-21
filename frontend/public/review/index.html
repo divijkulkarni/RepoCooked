@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>RepoCooked · Review workspace</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="review.js"></script>
+</head>
+<body>
+<header><div class="row wrap">
+<svg width="32" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c-5 0-9-4-9-9 0-3 2-6 4-8 0 3 1 4 2 5 2-3 4-5 2-9 5 2 8 6 9 10 2 5-2 11-8 11Z" stroke="#ff843d" fill="none" stroke-width="2"/></svg>
+<strong>Repo<em>Cooked</em></strong><span class="divider">/</span><span>Report review</span><small class="push" id="mode">Local session</small>
+<a id="back" href="/reports" hidden>Reports ↗</a>
+</div></header>
+<main class="wrap">
+<div id="notice" role="status"></div>
+<section id="intro">
+<div class="eyebrow">REPOCOOKED &nbsp; / &nbsp; REVIEW WORKSPACE</div>
+<h1>From findings to<br> a <em>reviewed report.</em></h1>
+<p>Open a RepoCooked or legacy CodeGuard JSON report to check tool coverage, compare runs and assign follow-up work. Your files stay in this browser tab.</p>
+<div class="row"><button class="primary" data-action="open">Open report &nbsp; ↑</button><button data-action="demo">Try illustrative data</button></div>
+<div class="example">
+<div class="row"><span class="mark"></span> <b>Example review</b><span class="push mono">03 / 05</span></div>
+<svg viewBox="0 0 360 70" width="100%" role="img" aria-label="Illustration with three of five steps completed"><path d="M14 35H346" stroke="#33465b" stroke-width="3"/><path d="M14 35H180" stroke="#ff8a40" stroke-width="3"/><g fill="#ff8a40"><circle cx="14" cy="35" r="7"/><circle cx="97" cy="35" r="7"/><circle cx="180" cy="35" r="7"/></g><g fill="#192938" stroke="#53657b" stroke-width="2"><circle cx="263" cy="35" r="7"/><circle cx="346" cy="35" r="7"/></g></svg>
+<div class="sample"><b>Tool coverage</b><em>Checked</em></div><div class="sample"><b>Finding decisions</b><span>In progress</span></div><div class="sample"><b>Team handoff</b><span>Pending</span></div>
+</div>
+</section>
+<input hidden type="file" accept=".json,application/json" id="upload">
+<section id="workspace" hidden>
+<div class="row heading"><div><div class="eyebrow" id="label"></div><h1 id="name"></h1><small id="meta"></small></div>
+<div class="row push"><button id="previous" hidden>Compare previous run</button><button id="compare">Load baseline file</button><button id="print">Print summary</button><button id="save" class="primary">Save review ↓</button><button id="close">Close</button></div></div>
+<div id="coverage"></div>
+<div class="stats" id="stats"></div>
+<details><summary>Analyzer activity</summary><div id="tools"></div></details>
+<div id="delta" hidden></div>
+<div class="row toolbar"><input type="search" placeholder="Search title, rule or path" id="search" aria-label="Search findings">
+<select id="severity" aria-label="Severity"><option value="">All severities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+<select id="state" aria-label="Review status"><option value="">All decisions</option></select>
+<select id="change" aria-label="Comparison" hidden><option value="">All changes</option><option>Added</option><option>Repeated</option><option>Absent</option></select>
+<button class="push" id="csv">Export list ↓</button></div>
+<div class="layout"><div class="panel">
+<div class="row cap"><b>Findings</b><small id="count" class="push"></small></div>
+<div id="list"></div><div id="pages" class="row"></div></div>
+<aside class="panel" id="detail"></aside></div>
+<p class="foot">Decisions stay in memory until you save a review. Reopen a saved review with Open report. CSV contains the filtered list. Treat both files as sensitive.</p>
+</section>
+</main>
+<section id="printout"></section>
+</body></html>

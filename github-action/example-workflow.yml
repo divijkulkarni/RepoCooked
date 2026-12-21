@@ -1,0 +1,32 @@
+# Example workflow: copy to `.github/workflows/codeguard.yml` in your repository.
+name: CodeGuard AI PR Audit
+
+on:
+  pull_request:
+    branches: [main, master]
+
+# Minimal required permissions — no write access or Marketplace App required
+permissions:
+  contents: read
+
+jobs:
+  security-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run CodeGuard AI
+        uses: ./github-action
+        with:
+          target-path: "."
+          fail-on-severity: "high"
+          report-path: "codeguard-report.json"
+
+      - name: Upload redacted JSON findings report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: codeguard-findings-report
+          path: codeguard-report.json
+          retention-days: 14

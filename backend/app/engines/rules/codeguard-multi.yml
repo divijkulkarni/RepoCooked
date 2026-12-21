@@ -1,0 +1,240 @@
+rules:
+  # ---------------- PYTHON ----------------
+  - id: codeguard.python.subprocess-shell-true
+    languages: [python]
+    severity: ERROR
+    message: "Subprocess call with shell=True risks OS command injection if any argument incorporates untrusted input."
+    metadata:
+      severity: CRITICAL
+      confidence: HIGH
+      cwe: ["CWE-78: OS Command Injection"]
+      owasp: ["A03:2021 - Injection"]
+      remediation: "Pass command arguments as a list with shell=False and strictly validate any user-supplied inputs."
+    pattern: subprocess.$FUNC(..., shell=True, ...)
+
+  - id: codeguard.python.os-system
+    languages: [python]
+    severity: ERROR
+    message: "os.system() invokes a shell directly and can lead to command injection."
+    metadata:
+      severity: HIGH
+      confidence: HIGH
+      cwe: ["CWE-78: OS Command Injection"]
+      owasp: ["A03:2021 - Injection"]
+      remediation: "Replace os.system() with subprocess.run([...], shell=False)."
+    pattern: os.system(...)
+
+  - id: codeguard.python.sql-fstring
+    languages: [python]
+    severity: ERROR
+    message: "SQL query constructed using an f-string may allow SQL injection."
+    metadata:
+      severity: CRITICAL
+      confidence: MEDIUM
+      cwe: ["CWE-89: SQL Injection"]
+      owasp: ["A03:2021 - Injection"]
+      remediation: "Use parameterized SQL queries with bind variables instead of string interpolation."
+    patterns:
+      - pattern-either:
+          - pattern: $CURSOR.execute(f"...", ...)
+          - pattern: $CURSOR.execute(f'...', ...)
+          - pattern: $CURSOR.execute($SQL % ..., ...)
+          - pattern: $CURSOR.execute("...".format(...), ...)
+
+  - id: codeguard.python.pickle-load
+    languages: [python]
+    severity: ERROR
+    message: "Deserializing untrusted data with pickle can execute arbitrary Python code."
+    metadata:
+      severity: HIGH
+      confidence: HIGH
+      cwe: ["CWE-502: Deserialization of Untrusted Data"]
+      owasp: ["A08:2021 - Software and Data Integrity Failures"]
+      remediation: "Use JSON or a strictly typed schema serializer instead of pickle."
+    pattern-either:
+      - pattern: pickle.loads(...)
+      - pattern: pickle.load(...)
+
+  - id: codeguard.python.unsafe-yaml-load
+    languages: [python]
+    severity: ERROR
+    message: "yaml.load() without SafeLoader can instantiate arbitrary Python objects."
+    metadata:
+      severity: HIGH
+      confidence: HIGH
+      cwe: ["CWE-502: Deserialization of Untrusted Data"]
+      owasp: ["A08:2021 - Software and Data Integrity Failures"]
+      remediation: "Replace yaml.load(...) with yaml.safe_load(...)."
+    pattern: yaml.load($DATA)
+
+  - id: codeguard.python.eval-exec
+    languages: [python]
+    severity: ERROR
+    message: "Dynamic code execution via eval()/exec() is dangerous when reachable by untrusted input."
+    metadata:
+      severity: HIGH
+      confidence: HIGH
+      cwe: ["CWE-94: Code Injection"]
+      owasp: ["A03:2021 - Injection"]
+      remediation: "Avoid eval()/exec(); use ast.literal_eval() for literals or explicit dispatch logic."
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+
+  - id: codeguard.python.weak-hash-md5-sha1
+    languages: [python]
+    severity: WARNING
+    message: "MD5/SHA1 are cryptographically weak and unsuitable for security digests or password hashing."
+    metadata:
+      severity: MEDIUM
+      confidence: HIGH
+      cwe: ["CWE-328: Reversible One-Way Hash"]
+      owasp: ["A02:2021 - Cryptographic Failures"]
+      remediation: "Use SHA-256+ for integrity checks or Argon2/bcrypt/scrypt for passwords."
+    pattern-either:
+      - pattern: hashlib.md5(...)
+      - pattern: hashlib.sha1(...)
+
+  - id: codeguard.python.tls-verify-disabled
+    languages: [python]
+    severity: WARNING
+    message: "Disabling TLS certificate verification (verify=False) exposes traffic to MITM attacks."
+    metadata:
+      severity: HIGH
+      confidence: HIGH
+      cwe: ["CWE-295: Improper Certificate Validation"]
+      owasp: ["A02:2021 - Cryptographic Failures"]
+      remediation: "Remove verify=False and configure proper CA trust bundles."
+    pattern: $CLIENT.$METHOD(..., verify=False, ...)
+
+  # ---------------- JAVASCRIPT / TYPESCRIPT ----------------
+  - id: codeguard.js.eval-usage
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "eval() executes arbitrary JavaScript and creates code-injection risk."
+    metadata:
+      severity: HIGH
+      confidence: HIGH
+      cwe: ["CWE-95: Eval Injection"]
+      owasp: ["A03:2021 - Injection"]
+      remediation: "Use JSON.parse() or safe explicit logic instead of eval()."
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+
+  - id: codeguard.js.child-process-exec
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: "child_process.exec() invokes a shell and risks OS command injection."
+    metadata:
+      severity: CRITICAL
+      confidence: MEDIUM
+      cwe: ["CWE-78: OS Command Injection"]
+      owasp: ["A03:2021 - Injection"]
+      remediation: "Use execFile() or spawn() with an argument array and shell: false."
+    pattern-either:
+      - pattern: exec(...)
+      - pattern: child_process.exec(...)
+
+  - id: codeguard.js.dom-innerhtml
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Assigning dynamic data to innerHTML can introduce cross-site scripting (XSS)."
+    metadata:
+      severity: HIGH
+      confidence: MEDIUM
+      cwe: ["CWE-79: Cross-site Scripting"]
+      owasp: ["A03:2021 - Injection"]
+      remediation: "Prefer textContent or sanitize HTML with DOMPurify before rendering."
+    pattern: $EL.innerHTML = $VAL
+
+  - id: codeguard.js.express-res-send-template
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Sending unescaped HTML template strings via res.send() risks reflected XSS."
+    metadata:
+      severity: HIGH
+      confidence: MEDIUM
+      cwe: ["CWE-79: Cross-site Scripting"]
+      owasp: ["A03:2021 - Injection"]
+      remediation: "HTML-escape untrusted values or return structured JSON via res.json()."
+    pattern: res.send(`...${$X}...`)
+
+  - id: codeguard.js.reject-unauthorized-false
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Disabling TLS verification via rejectUnauthorized: false enables MITM attacks."
+    metadata:
+      severity: HIGH
+      confidence: HIGH
+      cwe: ["CWE-295: Improper Certificate Validation"]
+      owasp: ["A02:2021 - Cryptographic Failures"]
+      remediation: "Keep rejectUnauthorized: true and trust the proper CA certificate."
+    pattern: "{rejectUnauthorized: false}"
+
+  # ---------------- GO ----------------
+  - id: codeguard.go.exec-shell
+    languages: [go]
+    severity: ERROR
+    message: "Passing shell command strings to sh -c via exec.Command risks command injection."
+    metadata:
+      severity: HIGH
+      confidence: MEDIUM
+      cwe: ["CWE-78: OS Command Injection"]
+      owasp: ["A03:2021 - Injection"]
+      remediation: "Invoke the target binary directly with exec.Command(bin, arg1, arg2) without a shell wrapper."
+    pattern: exec.Command("sh", "-c", $CMD)
+
+  - id: codeguard.go.weak-md5
+    languages: [go]
+    severity: WARNING
+    message: "MD5 is cryptographically weak."
+    metadata:
+      severity: MEDIUM
+      confidence: HIGH
+      cwe: ["CWE-328: Reversible One-Way Hash"]
+      remediation: "Use crypto/sha256 or stronger."
+    pattern: md5.Sum(...)
+
+  # ---------------- JAVA ----------------
+  - id: codeguard.java.runtime-exec
+    languages: [java]
+    severity: ERROR
+    message: "Runtime.exec() with dynamic input risks OS command injection."
+    metadata:
+      severity: HIGH
+      confidence: MEDIUM
+      cwe: ["CWE-78: OS Command Injection"]
+      remediation: "Use ProcessBuilder with explicit argument lists and strict allowlist validation."
+    pattern: Runtime.getRuntime().exec(...)
+
+  # ---------------- PHP ----------------
+  - id: codeguard.php.exec-eval
+    languages: [php]
+    severity: ERROR
+    message: "Dynamic execution via eval()/shell_exec() risks remote code execution."
+    metadata:
+      severity: CRITICAL
+      confidence: HIGH
+      cwe: ["CWE-78: OS Command Injection"]
+      remediation: "Avoid eval()/shell_exec() and validate inputs strictly with safe library APIs."
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: shell_exec(...)
+      - pattern: system(...)
+
+  # ---------------- C / C++ ----------------
+  - id: codeguard.c.unsafe-buffer-funcs
+    languages: [c, cpp]
+    severity: ERROR
+    message: "Unbounded C string/input functions (gets/strcpy/strcat/sprintf) can cause buffer overflows."
+    metadata:
+      severity: HIGH
+      confidence: HIGH
+      cwe: ["CWE-120: Buffer Copy without Checking Size of Input"]
+      remediation: "Replace with bounded equivalents (fgets, strncpy/strlcpy, snprintf) and validate buffer lengths."
+    pattern-either:
+      - pattern: gets(...)
+      - pattern: strcpy(...)
+      - pattern: strcat(...)
+      - pattern: sprintf(...)

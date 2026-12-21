@@ -1,0 +1,1634 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RepoCooked · Design tour</title><style>*, ::before, ::after {
+  --tw-border-spacing-x: 0;
+  --tw-border-spacing-y: 0;
+  --tw-translate-x: 0;
+  --tw-translate-y: 0;
+  --tw-rotate: 0;
+  --tw-skew-x: 0;
+  --tw-skew-y: 0;
+  --tw-scale-x: 1;
+  --tw-scale-y: 1;
+  --tw-pan-x:  ;
+  --tw-pan-y:  ;
+  --tw-pinch-zoom:  ;
+  --tw-scroll-snap-strictness: proximity;
+  --tw-gradient-from-position:  ;
+  --tw-gradient-via-position:  ;
+  --tw-gradient-to-position:  ;
+  --tw-ordinal:  ;
+  --tw-slashed-zero:  ;
+  --tw-numeric-figure:  ;
+  --tw-numeric-spacing:  ;
+  --tw-numeric-fraction:  ;
+  --tw-ring-inset:  ;
+  --tw-ring-offset-width: 0px;
+  --tw-ring-offset-color: #fff;
+  --tw-ring-color: rgb(59 130 246 / 0.5);
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-shadow: 0 0 #0000;
+  --tw-shadow-colored: 0 0 #0000;
+  --tw-blur:  ;
+  --tw-brightness:  ;
+  --tw-contrast:  ;
+  --tw-grayscale:  ;
+  --tw-hue-rotate:  ;
+  --tw-invert:  ;
+  --tw-saturate:  ;
+  --tw-sepia:  ;
+  --tw-drop-shadow:  ;
+  --tw-backdrop-blur:  ;
+  --tw-backdrop-brightness:  ;
+  --tw-backdrop-contrast:  ;
+  --tw-backdrop-grayscale:  ;
+  --tw-backdrop-hue-rotate:  ;
+  --tw-backdrop-invert:  ;
+  --tw-backdrop-opacity:  ;
+  --tw-backdrop-saturate:  ;
+  --tw-backdrop-sepia:  ;
+  --tw-contain-size:  ;
+  --tw-contain-layout:  ;
+  --tw-contain-paint:  ;
+  --tw-contain-style:  ;
+}
+
+::backdrop {
+  --tw-border-spacing-x: 0;
+  --tw-border-spacing-y: 0;
+  --tw-translate-x: 0;
+  --tw-translate-y: 0;
+  --tw-rotate: 0;
+  --tw-skew-x: 0;
+  --tw-skew-y: 0;
+  --tw-scale-x: 1;
+  --tw-scale-y: 1;
+  --tw-pan-x:  ;
+  --tw-pan-y:  ;
+  --tw-pinch-zoom:  ;
+  --tw-scroll-snap-strictness: proximity;
+  --tw-gradient-from-position:  ;
+  --tw-gradient-via-position:  ;
+  --tw-gradient-to-position:  ;
+  --tw-ordinal:  ;
+  --tw-slashed-zero:  ;
+  --tw-numeric-figure:  ;
+  --tw-numeric-spacing:  ;
+  --tw-numeric-fraction:  ;
+  --tw-ring-inset:  ;
+  --tw-ring-offset-width: 0px;
+  --tw-ring-offset-color: #fff;
+  --tw-ring-color: rgb(59 130 246 / 0.5);
+  --tw-ring-offset-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-shadow: 0 0 #0000;
+  --tw-shadow-colored: 0 0 #0000;
+  --tw-blur:  ;
+  --tw-brightness:  ;
+  --tw-contrast:  ;
+  --tw-grayscale:  ;
+  --tw-hue-rotate:  ;
+  --tw-invert:  ;
+  --tw-saturate:  ;
+  --tw-sepia:  ;
+  --tw-drop-shadow:  ;
+  --tw-backdrop-blur:  ;
+  --tw-backdrop-brightness:  ;
+  --tw-backdrop-contrast:  ;
+  --tw-backdrop-grayscale:  ;
+  --tw-backdrop-hue-rotate:  ;
+  --tw-backdrop-invert:  ;
+  --tw-backdrop-opacity:  ;
+  --tw-backdrop-saturate:  ;
+  --tw-backdrop-sepia:  ;
+  --tw-contain-size:  ;
+  --tw-contain-layout:  ;
+  --tw-contain-paint:  ;
+  --tw-contain-style:  ;
+}/*
+! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com
+*//*
+1. Prevent padding and border from affecting element width. (https://github.com/mozdevs/cssremedy/issues/4)
+2. Allow adding a border to an element by just adding a border-width. (https://github.com/tailwindcss/tailwindcss/pull/116)
+*/
+
+*,
+::before,
+::after {
+  box-sizing: border-box; /* 1 */
+  border-width: 0; /* 2 */
+  border-style: solid; /* 2 */
+  border-color: #e5e7eb; /* 2 */
+}
+
+::before,
+::after {
+  --tw-content: '';
+}
+
+/*
+1. Use a consistent sensible line-height in all browsers.
+2. Prevent adjustments of font size after orientation changes in iOS.
+3. Use a more readable tab size.
+4. Use the user's configured `sans` font-family by default.
+5. Use the user's configured `sans` font-feature-settings by default.
+6. Use the user's configured `sans` font-variation-settings by default.
+7. Disable tap highlights on iOS
+*/
+
+html,
+:host {
+  line-height: 1.5; /* 1 */
+  -webkit-text-size-adjust: 100%; /* 2 */
+  -moz-tab-size: 4; /* 3 */
+  tab-size: 4; /* 3 */
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; /* 4 */
+  font-feature-settings: normal; /* 5 */
+  font-variation-settings: normal; /* 6 */
+  -webkit-tap-highlight-color: transparent; /* 7 */
+}
+
+/*
+1. Remove the margin in all browsers.
+2. Inherit line-height from `html` so users can set them as a class directly on the `html` element.
+*/
+
+body {
+  margin: 0; /* 1 */
+  line-height: inherit; /* 2 */
+}
+
+/*
+1. Add the correct height in Firefox.
+2. Correct the inheritance of border color in Firefox. (https://bugzilla.mozilla.org/show_bug.cgi?id=190655)
+3. Ensure horizontal rules are visible by default.
+*/
+
+hr {
+  height: 0; /* 1 */
+  color: inherit; /* 2 */
+  border-top-width: 1px; /* 3 */
+}
+
+/*
+Add the correct text decoration in Chrome, Edge, and Safari.
+*/
+
+abbr:where([title]) {
+  text-decoration: underline dotted;
+}
+
+/*
+Remove the default font size and weight for headings.
+*/
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+/*
+Reset links to optimize for opt-in styling instead of opt-out.
+*/
+
+a {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+/*
+Add the correct font weight in Edge and Safari.
+*/
+
+b,
+strong {
+  font-weight: bolder;
+}
+
+/*
+1. Use the user's configured `mono` font-family by default.
+2. Use the user's configured `mono` font-feature-settings by default.
+3. Use the user's configured `mono` font-variation-settings by default.
+4. Correct the odd `em` font sizing in all browsers.
+*/
+
+code,
+kbd,
+samp,
+pre {
+  font-family: JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace; /* 1 */
+  font-feature-settings: normal; /* 2 */
+  font-variation-settings: normal; /* 3 */
+  font-size: 1em; /* 4 */
+}
+
+/*
+Add the correct font size in all browsers.
+*/
+
+small {
+  font-size: 80%;
+}
+
+/*
+Prevent `sub` and `sup` elements from affecting the line height in all browsers.
+*/
+
+sub,
+sup {
+  font-size: 75%;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+
+sub {
+  bottom: -0.25em;
+}
+
+sup {
+  top: -0.5em;
+}
+
+/*
+1. Remove text indentation from table contents in Chrome and Safari. (https://bugs.chromium.org/p/chromium/issues/detail?id=999088, https://bugs.webkit.org/show_bug.cgi?id=201297)
+2. Correct table border color inheritance in all Chrome and Safari. (https://bugs.chromium.org/p/chromium/issues/detail?id=935729, https://bugs.webkit.org/show_bug.cgi?id=195016)
+3. Remove gaps between table borders by default.
+*/
+
+table {
+  text-indent: 0; /* 1 */
+  border-color: inherit; /* 2 */
+  border-collapse: collapse; /* 3 */
+}
+
+/*
+1. Change the font styles in all browsers.
+2. Remove the margin in Firefox and Safari.
+3. Remove default padding in all browsers.
+*/
+
+button,
+input,
+optgroup,
+select,
+textarea {
+  font-family: inherit; /* 1 */
+  font-feature-settings: inherit; /* 1 */
+  font-variation-settings: inherit; /* 1 */
+  font-size: 100%; /* 1 */
+  font-weight: inherit; /* 1 */
+  line-height: inherit; /* 1 */
+  letter-spacing: inherit; /* 1 */
+  color: inherit; /* 1 */
+  margin: 0; /* 2 */
+  padding: 0; /* 3 */
+}
+
+/*
+Remove the inheritance of text transform in Edge and Firefox.
+*/
+
+button,
+select {
+  text-transform: none;
+}
+
+/*
+1. Correct the inability to style clickable types in iOS and Safari.
+2. Remove default button styles.
+*/
+
+button,
+input:where([type='button']),
+input:where([type='reset']),
+input:where([type='submit']) {
+  -webkit-appearance: button; /* 1 */
+  background-color: transparent; /* 2 */
+  background-image: none; /* 2 */
+}
+
+/*
+Use the modern Firefox focus style for all focusable elements.
+*/
+
+:-moz-focusring {
+  outline: auto;
+}
+
+/*
+Remove the additional `:invalid` styles in Firefox. (https://github.com/mozilla/gecko-dev/blob/2f9eacd9d3d995c937b4251a5557d95d494c9be1/layout/style/res/forms.css#L728-L737)
+*/
+
+:-moz-ui-invalid {
+  box-shadow: none;
+}
+
+/*
+Add the correct vertical alignment in Chrome and Firefox.
+*/
+
+progress {
+  vertical-align: baseline;
+}
+
+/*
+Correct the cursor style of increment and decrement buttons in Safari.
+*/
+
+::-webkit-inner-spin-button,
+::-webkit-outer-spin-button {
+  height: auto;
+}
+
+/*
+1. Correct the odd appearance in Chrome and Safari.
+2. Correct the outline style in Safari.
+*/
+
+[type='search'] {
+  -webkit-appearance: textfield; /* 1 */
+  outline-offset: -2px; /* 2 */
+}
+
+/*
+Remove the inner padding in Chrome and Safari on macOS.
+*/
+
+::-webkit-search-decoration {
+  -webkit-appearance: none;
+}
+
+/*
+1. Correct the inability to style clickable types in iOS and Safari.
+2. Change font properties to `inherit` in Safari.
+*/
+
+::-webkit-file-upload-button {
+  -webkit-appearance: button; /* 1 */
+  font: inherit; /* 2 */
+}
+
+/*
+Add the correct display in Chrome and Safari.
+*/
+
+summary {
+  display: list-item;
+}
+
+/*
+Removes the default spacing and border for appropriate elements.
+*/
+
+blockquote,
+dl,
+dd,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+hr,
+figure,
+p,
+pre {
+  margin: 0;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+legend {
+  padding: 0;
+}
+
+ol,
+ul,
+menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/*
+Reset default styling for dialogs.
+*/
+dialog {
+  padding: 0;
+}
+
+/*
+Prevent resizing textareas horizontally by default.
+*/
+
+textarea {
+  resize: vertical;
+}
+
+/*
+1. Reset the default placeholder opacity in Firefox. (https://github.com/tailwindlabs/tailwindcss/issues/3300)
+2. Set the default placeholder color to the user's configured gray 400 color.
+*/
+
+input::placeholder,
+textarea::placeholder {
+  opacity: 1; /* 1 */
+  color: #9ca3af; /* 2 */
+}
+
+/*
+Set the default cursor for buttons.
+*/
+
+button,
+[role="button"] {
+  cursor: pointer;
+}
+
+/*
+Make sure disabled buttons don't get the pointer cursor.
+*/
+:disabled {
+  cursor: default;
+}
+
+/*
+1. Make replaced elements `display: block` by default. (https://github.com/mozdevs/cssremedy/issues/14)
+2. Add `vertical-align: middle` to align replaced elements more sensibly by default. (https://github.com/jensimmons/cssremedy/issues/14#issuecomment-634934210)
+   This can trigger a poorly considered lint error in some tools but is included by design.
+*/
+
+img,
+svg,
+video,
+canvas,
+audio,
+iframe,
+embed,
+object {
+  display: block; /* 1 */
+  vertical-align: middle; /* 2 */
+}
+
+/*
+Constrain images and videos to the parent width and preserve their intrinsic aspect ratio. (https://github.com/mozdevs/cssremedy/issues/14)
+*/
+
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Make elements with the HTML hidden attribute stay hidden by default */
+[hidden]:where(:not([hidden="until-found"])) {
+  display: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+.\!visible {
+  visibility: visible !important;
+}
+.visible {
+  visibility: visible;
+}
+.static {
+  position: static;
+}
+.absolute {
+  position: absolute;
+}
+.relative {
+  position: relative;
+}
+.left-3 {
+  left: 0.75rem;
+}
+.top-2\.5 {
+  top: 0.625rem;
+}
+.mb-1 {
+  margin-bottom: 0.25rem;
+}
+.mb-1\.5 {
+  margin-bottom: 0.375rem;
+}
+.mb-2\.5 {
+  margin-bottom: 0.625rem;
+}
+.mb-3 {
+  margin-bottom: 0.75rem;
+}
+.mb-4 {
+  margin-bottom: 1rem;
+}
+.ml-auto {
+  margin-left: auto;
+}
+.mt-0\.5 {
+  margin-top: 0.125rem;
+}
+.mt-1 {
+  margin-top: 0.25rem;
+}
+.mt-1\.5 {
+  margin-top: 0.375rem;
+}
+.mt-2 {
+  margin-top: 0.5rem;
+}
+.mt-3 {
+  margin-top: 0.75rem;
+}
+.line-clamp-2 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.block {
+  display: block;
+}
+.flex {
+  display: flex;
+}
+.inline-flex {
+  display: inline-flex;
+}
+.table {
+  display: table;
+}
+.grid {
+  display: grid;
+}
+.h-1\.5 {
+  height: 0.375rem;
+}
+.h-2 {
+  height: 0.5rem;
+}
+.h-2\.5 {
+  height: 0.625rem;
+}
+.h-3 {
+  height: 0.75rem;
+}
+.h-3\.5 {
+  height: 0.875rem;
+}
+.h-4 {
+  height: 1rem;
+}
+.h-5 {
+  height: 1.25rem;
+}
+.h-56 {
+  height: 14rem;
+}
+.h-full {
+  height: 100%;
+}
+.max-h-60 {
+  max-height: 15rem;
+}
+.max-h-64 {
+  max-height: 16rem;
+}
+.w-2\.5 {
+  width: 0.625rem;
+}
+.w-3 {
+  width: 0.75rem;
+}
+.w-3\.5 {
+  width: 0.875rem;
+}
+.w-4 {
+  width: 1rem;
+}
+.w-5 {
+  width: 1.25rem;
+}
+.w-full {
+  width: 100%;
+}
+.min-w-0 {
+  min-width: 0px;
+}
+.max-w-md {
+  max-width: 28rem;
+}
+.flex-1 {
+  flex: 1 1 0%;
+}
+.shrink-0 {
+  flex-shrink: 0;
+}
+.transform {
+  transform: translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y));
+}
+@keyframes spin {
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+.cursor-pointer {
+  cursor: pointer;
+}
+.grid-cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.flex-col {
+  flex-direction: column;
+}
+.flex-wrap {
+  flex-wrap: wrap;
+}
+.items-start {
+  align-items: flex-start;
+}
+.items-center {
+  align-items: center;
+}
+.items-baseline {
+  align-items: baseline;
+}
+.justify-between {
+  justify-content: space-between;
+}
+.gap-1 {
+  gap: 0.25rem;
+}
+.gap-1\.5 {
+  gap: 0.375rem;
+}
+.gap-2 {
+  gap: 0.5rem;
+}
+.gap-2\.5 {
+  gap: 0.625rem;
+}
+.gap-3 {
+  gap: 0.75rem;
+}
+.gap-4 {
+  gap: 1rem;
+}
+.gap-5 {
+  gap: 1.25rem;
+}
+.gap-6 {
+  gap: 1.5rem;
+}
+.gap-x-3 {
+  column-gap: 0.75rem;
+}
+.gap-x-4 {
+  column-gap: 1rem;
+}
+.gap-y-1 {
+  row-gap: 0.25rem;
+}
+.space-y-1 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.25rem * var(--tw-space-y-reverse));
+}
+.space-y-1\.5 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.375rem * var(--tw-space-y-reverse));
+}
+.space-y-2 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.5rem * var(--tw-space-y-reverse));
+}
+.space-y-2\.5 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.625rem * var(--tw-space-y-reverse));
+}
+.space-y-3 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.75rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.75rem * var(--tw-space-y-reverse));
+}
+.space-y-4 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(1rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(1rem * var(--tw-space-y-reverse));
+}
+.space-y-5 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(1.25rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(1.25rem * var(--tw-space-y-reverse));
+}
+.space-y-6 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(1.5rem * calc(1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(1.5rem * var(--tw-space-y-reverse));
+}
+.divide-y > :not([hidden]) ~ :not([hidden]) {
+  --tw-divide-y-reverse: 0;
+  border-top-width: calc(1px * calc(1 - var(--tw-divide-y-reverse)));
+  border-bottom-width: calc(1px * var(--tw-divide-y-reverse));
+}
+.divide-slate-800\/70 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgb(30 41 59 / 0.7);
+}
+.divide-slate-800\/80 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgb(30 41 59 / 0.8);
+}
+.overflow-auto {
+  overflow: auto;
+}
+.overflow-hidden {
+  overflow: hidden;
+}
+.overflow-x-auto {
+  overflow-x: auto;
+}
+.overflow-y-auto {
+  overflow-y: auto;
+}
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.whitespace-nowrap {
+  white-space: nowrap;
+}
+.whitespace-pre {
+  white-space: pre;
+}
+.whitespace-pre-line {
+  white-space: pre-line;
+}
+.whitespace-pre-wrap {
+  white-space: pre-wrap;
+}
+.break-words {
+  overflow-wrap: break-word;
+}
+.break-all {
+  word-break: break-all;
+}
+.rounded {
+  border-radius: 0.25rem;
+}
+.rounded-full {
+  border-radius: 9999px;
+}
+.rounded-lg {
+  border-radius: 0.5rem;
+}
+.rounded-md {
+  border-radius: 0.375rem;
+}
+.border {
+  border-width: 1px;
+}
+.border-b {
+  border-bottom-width: 1px;
+}
+.border-t {
+  border-top-width: 1px;
+}
+.border-amber-500\/30 {
+  border-color: rgb(245 158 11 / 0.3);
+}
+.border-amber-500\/35 {
+  border-color: rgb(245 158 11 / 0.35);
+}
+.border-amber-500\/40 {
+  border-color: rgb(245 158 11 / 0.4);
+}
+.border-blue-500\/20 {
+  border-color: rgb(59 130 246 / 0.2);
+}
+.border-blue-500\/30 {
+  border-color: rgb(59 130 246 / 0.3);
+}
+.border-blue-500\/35 {
+  border-color: rgb(59 130 246 / 0.35);
+}
+.border-emerald-500\/35 {
+  border-color: rgb(16 185 129 / 0.35);
+}
+.border-indigo-400\/40 {
+  border-color: rgb(129 140 248 / 0.4);
+}
+.border-indigo-500\/20 {
+  border-color: rgb(99 102 241 / 0.2);
+}
+.border-indigo-500\/25 {
+  border-color: rgb(99 102 241 / 0.25);
+}
+.border-indigo-500\/30 {
+  border-color: rgb(99 102 241 / 0.3);
+}
+.border-indigo-500\/35 {
+  border-color: rgb(99 102 241 / 0.35);
+}
+.border-orange-500\/35 {
+  border-color: rgb(249 115 22 / 0.35);
+}
+.border-orange-500\/40 {
+  border-color: rgb(249 115 22 / 0.4);
+}
+.border-red-500\/30 {
+  border-color: rgb(239 68 68 / 0.3);
+}
+.border-red-500\/35 {
+  border-color: rgb(239 68 68 / 0.35);
+}
+.border-red-500\/40 {
+  border-color: rgb(239 68 68 / 0.4);
+}
+.border-red-500\/70 {
+  border-color: rgb(239 68 68 / 0.7);
+}
+.border-sky-500\/40 {
+  border-color: rgb(14 165 233 / 0.4);
+}
+.border-slate-600 {
+  --tw-border-opacity: 1;
+  border-color: rgb(71 85 105 / var(--tw-border-opacity, 1));
+}
+.border-slate-600\/60 {
+  border-color: rgb(71 85 105 / 0.6);
+}
+.border-slate-700 {
+  --tw-border-opacity: 1;
+  border-color: rgb(51 65 85 / var(--tw-border-opacity, 1));
+}
+.border-slate-800 {
+  --tw-border-opacity: 1;
+  border-color: rgb(30 41 59 / var(--tw-border-opacity, 1));
+}
+.bg-amber-500\/10 {
+  background-color: rgb(245 158 11 / 0.1);
+}
+.bg-amber-500\/15 {
+  background-color: rgb(245 158 11 / 0.15);
+}
+.bg-blue-500 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(59 130 246 / var(--tw-bg-opacity, 1));
+}
+.bg-blue-500\/10 {
+  background-color: rgb(59 130 246 / 0.1);
+}
+.bg-blue-500\/15 {
+  background-color: rgb(59 130 246 / 0.15);
+}
+.bg-emerald-500 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(16 185 129 / var(--tw-bg-opacity, 1));
+}
+.bg-emerald-500\/15 {
+  background-color: rgb(16 185 129 / 0.15);
+}
+.bg-indigo-500\/15 {
+  background-color: rgb(99 102 241 / 0.15);
+}
+.bg-indigo-500\/20 {
+  background-color: rgb(99 102 241 / 0.2);
+}
+.bg-indigo-500\/5 {
+  background-color: rgb(99 102 241 / 0.05);
+}
+.bg-indigo-950\/15 {
+  background-color: rgb(30 27 75 / 0.15);
+}
+.bg-navy-900 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(11 17 32 / var(--tw-bg-opacity, 1));
+}
+.bg-navy-900\/70 {
+  background-color: rgb(11 17 32 / 0.7);
+}
+.bg-navy-950 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(7 11 20 / var(--tw-bg-opacity, 1));
+}
+.bg-orange-500\/15 {
+  background-color: rgb(249 115 22 / 0.15);
+}
+.bg-red-500 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(239 68 68 / var(--tw-bg-opacity, 1));
+}
+.bg-red-500\/10 {
+  background-color: rgb(239 68 68 / 0.1);
+}
+.bg-red-500\/15 {
+  background-color: rgb(239 68 68 / 0.15);
+}
+.bg-red-500\/5 {
+  background-color: rgb(239 68 68 / 0.05);
+}
+.bg-sky-500\/15 {
+  background-color: rgb(14 165 233 / 0.15);
+}
+.bg-slate-700\/40 {
+  background-color: rgb(51 65 85 / 0.4);
+}
+.bg-slate-800 {
+  --tw-bg-opacity: 1;
+  background-color: rgb(30 41 59 / var(--tw-bg-opacity, 1));
+}
+.p-2 {
+  padding: 0.5rem;
+}
+.p-3 {
+  padding: 0.75rem;
+}
+.p-3\.5 {
+  padding: 0.875rem;
+}
+.p-4 {
+  padding: 1rem;
+}
+.p-5 {
+  padding: 1.25rem;
+}
+.p-6 {
+  padding: 1.5rem;
+}
+.p-8 {
+  padding: 2rem;
+}
+.px-1 {
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+}
+.px-1\.5 {
+  padding-left: 0.375rem;
+  padding-right: 0.375rem;
+}
+.px-2 {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+.px-2\.5 {
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+}
+.px-3 {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+}
+.px-4 {
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+.px-5 {
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+.py-0\.5 {
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+}
+.py-1 {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+.py-1\.5 {
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+}
+.py-2 {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+.py-2\.5 {
+  padding-top: 0.625rem;
+  padding-bottom: 0.625rem;
+}
+.py-3 {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+.py-4 {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+.py-8 {
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+}
+.pb-2 {
+  padding-bottom: 0.5rem;
+}
+.pb-3 {
+  padding-bottom: 0.75rem;
+}
+.pl-9 {
+  padding-left: 2.25rem;
+}
+.pr-4 {
+  padding-right: 1rem;
+}
+.pr-5 {
+  padding-right: 1.25rem;
+}
+.pt-1 {
+  padding-top: 0.25rem;
+}
+.pt-2 {
+  padding-top: 0.5rem;
+}
+.text-left {
+  text-align: left;
+}
+.text-center {
+  text-align: center;
+}
+.text-right {
+  text-align: right;
+}
+.font-mono {
+  font-family: JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.text-2xl {
+  font-size: 1.5rem;
+  line-height: 2rem;
+}
+.text-3xl {
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+}
+.text-\[10px\] {
+  font-size: 10px;
+}
+.text-\[11px\] {
+  font-size: 11px;
+}
+.text-base {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+.text-sm {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.text-xl {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+.text-xs {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.font-bold {
+  font-weight: 700;
+}
+.font-medium {
+  font-weight: 500;
+}
+.font-semibold {
+  font-weight: 600;
+}
+.uppercase {
+  text-transform: uppercase;
+}
+.capitalize {
+  text-transform: capitalize;
+}
+.leading-relaxed {
+  line-height: 1.625;
+}
+.leading-snug {
+  line-height: 1.375;
+}
+.tracking-tight {
+  letter-spacing: -0.025em;
+}
+.tracking-wide {
+  letter-spacing: 0.025em;
+}
+.tracking-wider {
+  letter-spacing: 0.05em;
+}
+.text-amber-200 {
+  --tw-text-opacity: 1;
+  color: rgb(253 230 138 / var(--tw-text-opacity, 1));
+}
+.text-amber-300 {
+  --tw-text-opacity: 1;
+  color: rgb(252 211 77 / var(--tw-text-opacity, 1));
+}
+.text-amber-400 {
+  --tw-text-opacity: 1;
+  color: rgb(251 191 36 / var(--tw-text-opacity, 1));
+}
+.text-blue-300 {
+  --tw-text-opacity: 1;
+  color: rgb(147 197 253 / var(--tw-text-opacity, 1));
+}
+.text-blue-400 {
+  --tw-text-opacity: 1;
+  color: rgb(96 165 250 / var(--tw-text-opacity, 1));
+}
+.text-blue-600 {
+  --tw-text-opacity: 1;
+  color: rgb(37 99 235 / var(--tw-text-opacity, 1));
+}
+.text-emerald-200 {
+  --tw-text-opacity: 1;
+  color: rgb(167 243 208 / var(--tw-text-opacity, 1));
+}
+.text-emerald-300 {
+  --tw-text-opacity: 1;
+  color: rgb(110 231 183 / var(--tw-text-opacity, 1));
+}
+.text-emerald-400 {
+  --tw-text-opacity: 1;
+  color: rgb(52 211 153 / var(--tw-text-opacity, 1));
+}
+.text-indigo-200 {
+  --tw-text-opacity: 1;
+  color: rgb(199 210 254 / var(--tw-text-opacity, 1));
+}
+.text-indigo-300 {
+  --tw-text-opacity: 1;
+  color: rgb(165 180 252 / var(--tw-text-opacity, 1));
+}
+.text-indigo-400 {
+  --tw-text-opacity: 1;
+  color: rgb(129 140 248 / var(--tw-text-opacity, 1));
+}
+.text-indigo-500 {
+  --tw-text-opacity: 1;
+  color: rgb(99 102 241 / var(--tw-text-opacity, 1));
+}
+.text-orange-300 {
+  --tw-text-opacity: 1;
+  color: rgb(253 186 116 / var(--tw-text-opacity, 1));
+}
+.text-red-300 {
+  --tw-text-opacity: 1;
+  color: rgb(252 165 165 / var(--tw-text-opacity, 1));
+}
+.text-red-400 {
+  --tw-text-opacity: 1;
+  color: rgb(248 113 113 / var(--tw-text-opacity, 1));
+}
+.text-sky-300 {
+  --tw-text-opacity: 1;
+  color: rgb(125 211 252 / var(--tw-text-opacity, 1));
+}
+.text-slate-100 {
+  --tw-text-opacity: 1;
+  color: rgb(241 245 249 / var(--tw-text-opacity, 1));
+}
+.text-slate-200 {
+  --tw-text-opacity: 1;
+  color: rgb(226 232 240 / var(--tw-text-opacity, 1));
+}
+.text-slate-300 {
+  --tw-text-opacity: 1;
+  color: rgb(203 213 225 / var(--tw-text-opacity, 1));
+}
+.text-slate-400 {
+  --tw-text-opacity: 1;
+  color: rgb(148 163 184 / var(--tw-text-opacity, 1));
+}
+.text-slate-500 {
+  --tw-text-opacity: 1;
+  color: rgb(100 116 139 / var(--tw-text-opacity, 1));
+}
+.text-slate-600 {
+  --tw-text-opacity: 1;
+  color: rgb(71 85 105 / var(--tw-text-opacity, 1));
+}
+.antialiased {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+.filter {
+  filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow);
+}
+.transition {
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+.transition-all {
+  transition-property: all;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+.duration-300 {
+  transition-duration: 300ms;
+}
+
+:root{color-scheme:dark;--ink:#f5f6fa;--dim:#a5b1c5;--bg:#090f1b;--card:#101a2a;--line:#263347;--warm:#ff823b;--mono:"Cascadia Code",Consolas,monospace}
+body[class]{background:var(--bg);color:var(--ink);font-family:Inter,"Segoe UI",Arial,sans-serif;line-height:1.5}
+::selection{background:#ff823b52;color:white}
+*{scrollbar-color:#38475c transparent;scrollbar-width:thin}
+a,button,input,select,summary{transition:color .16s,background .16s,border-color .16s,box-shadow .16s}
+:focus-visible{outline:3px solid #ffb180;outline-offset:4px}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--warm);flex:none}
+.frame{width:min(1180px,91%);margin:auto}
+.home,.workspace{min-height:100vh;display:flex;flex-direction:column}
+.home{background:radial-gradient(ellipse at 76% 28%,#19213566,transparent 42%),#090f1b}
+.home header,.rc-top{background:#0b1220f2;border-bottom:1px solid var(--line)}
+header .frame,footer.frame,.page-line,.actions,nav,.rc-brand,.review-link,.trail{display:flex;align-items:center;gap:14px}
+header .frame,footer.frame,.page-line{justify-content:space-between}
+header .frame{min-height:76px}
+.rc-brand{color:#fff;font-size:23px;font-weight:700;letter-spacing:-1px;gap:7px;white-space:nowrap}
+.rc-brand svg,.hot,.hero em,.eyebrow,.rc-brand strong,.workspace .text-blue-400,.workspace .text-indigo-400,.workspace .text-sky-300{color:var(--warm)}
+.rc-brand strong{font-weight:inherit}
+.home nav{margin-left:auto;gap:30px;font-size:14px;margin-right:25px;color:#c1cce0}
+.home nav a:hover,.review-link:hover,footer a:hover,.trail a:hover{color:var(--warm)}
+.hero{display:grid;grid-template-columns:55% 45%;align-items:center;padding:65px 0 66px;min-height:560px}
+.eyebrow,.trail,.toolbelt span,.steps a,.workspace small{font-family:var(--mono);font-size:12px}
+.eyebrow,.toolbelt span,.steps a,.trail{text-transform:uppercase;letter-spacing:.11em}
+.eyebrow{display:flex;align-items:center;gap:11px;font-weight:bold}
+.eyebrow i{background:var(--warm);height:2px;width:28px}
+.hero h1{font-size:clamp(49px,5.95vw,79px);line-height:1.04;font-weight:750;letter-spacing:-.063em;margin:24px 0 22px;color:#fafbff}
+.hero em{font-style:normal}
+.hero p{font-size:18px;color:#b2bfd1;line-height:1.65;max-width:535px;margin-bottom:31px}
+.hero small{display:block;color:#94a4bd;margin-top:16px;font-size:13px}
+.furnace{display:block;width:100%;height:auto;overflow:visible}
+.rc-float{animation:drift 5s ease-in-out infinite}
+@keyframes drift{50%{transform:translateY(-8px)}}
+.actions,.page-line{flex-wrap:wrap}
+.btn-primary,.btn-secondary{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:38px;padding:9px 15px;font-size:13px;font-weight:600;line-height:1.4;border-radius:9px;border:1px solid transparent;cursor:pointer}
+.btn-primary{color:#211005;background:linear-gradient(#ff964e,#ff762b);border-color:#ff954c;box-shadow:0 2px 4px #0003,0 3px 20px #ff712012}
+.btn-primary:hover:not(:disabled){background:#ffa565;box-shadow:0 3px 22px #ff792b30}
+.btn-secondary{background:#131e30;border-color:#314056;color:#e9eff8}
+.btn-secondary:hover:not(:disabled){border-color:#637997;background:#1d2a40}
+.btn-primary:disabled,.btn-secondary:disabled{opacity:.55;cursor:not-allowed}
+.hero .actions a{padding:14px 22px;font-size:15px}
+.toolbelt{display:flex;align-items:center;justify-content:space-between;gap:18px;border-block:1px solid var(--line);padding:29px 0;color:#a9b6cb;flex-wrap:wrap}
+.toolbelt b{font:600 17px var(--mono);letter-spacing:-.055em}
+.toolbelt span{color:#92a0b8}
+#workflow{padding:84px 0 92px}
+#workflow h2,.welcome h2{font-size:clamp(30px,3.2vw,44px);letter-spacing:-.05em;line-height:1.1;margin:14px 0 30px;font-weight:700}
+.steps,.coverage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.steps a{display:block;color:#ff9960;background:linear-gradient(140deg,#142034,#0e1726);border:1px solid var(--line);border-radius:16px;padding:27px}
+.steps a:hover,.report-row:hover{border-color:#995128}
+.steps svg{margin:0 0 28px;width:25px;height:25px}
+.steps h3,.steps p{font-family:Inter,"Segoe UI",Arial,sans-serif;text-transform:none;letter-spacing:normal}
+.steps h3{font-size:21px;letter-spacing:-.03em;color:var(--ink);font-weight:600;margin:9px 0}
+.steps p,.page-line p,.welcome p{color:var(--dim);font-size:15px;line-height:1.65}
+footer.frame{margin-top:auto;border-top:1px solid var(--line);padding:27px 0;color:var(--dim);font-size:13px}
+footer .rc-brand{font-size:18px}
+footer .rc-brand svg{width:22px}
+.rc-top nav{gap:4px;align-self:stretch}
+.rc-top nav a,.review-link{display:flex;align-items:center;gap:8px;color:#afbdd2;font-size:14px;font-weight:500;white-space:nowrap}
+.rc-top nav a{padding:0 13px;height:100%;border-bottom:2px solid transparent}
+.rc-top nav .current,.rc-top nav a:hover{color:#ff985d;background:linear-gradient(transparent,#ff843812);border-color:var(--warm)}
+.review-link{font-size:13px}
+#work{padding-bottom:64px}
+.trail{height:75px;font-size:11px;color:#98a8c2;letter-spacing:.06em}
+.trail a:first-child{color:#ff995d}
+.trail .btn-secondary{letter-spacing:normal;text-transform:none;font-family:"Segoe UI",Arial,sans-serif}
+.workspace h1{font-weight:700;font-size:clamp(28px,3vw,38px);letter-spacing:-.045em;line-height:1.15;margin-bottom:7px;overflow-wrap:anywhere}
+.workspace h2,.panel>div:first-child.font-semibold{font-weight:600;font-size:17px;letter-spacing:-.025em;color:#f4f6fb}
+.workspace .text-slate-500{color:#96a5bd}
+.workspace .text-slate-400{color:var(--dim)}
+.workspace .text-xs{font-size:13px;line-height:1.55}
+.workspace .text-\[11px\]{font-size:12px;line-height:1.55}
+.workspace .grid>*,.workspace .flex>div,.workspace .flex>span{min-width:0}
+.workspace .bg-blue-500,.workspace .bg-indigo-500{background-color:var(--warm)}
+.workspace .text-blue-300,.workspace .text-indigo-300{color:#ffae79}
+.workspace .panel{overflow-wrap:anywhere}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;box-shadow:0 3px 8px #02071411}
+.input-dark{width:100%;max-width:100%;border:1px solid #35445c;background:#0b1321;color:#f1f5fb;border-radius:9px;padding:11px 13px;min-height:42px}
+.input-dark:focus{border-color:var(--warm);outline:2px solid #ff843826;outline-offset:1px}
+.input-dark::placeholder{color:#8696b0}
+.workspace thead{color:#a7b6cd}
+.workspace th{font-weight:500;white-space:nowrap}
+.workspace tbody tr:hover{background:#ffffff04}
+.workspace pre{tab-size:4;max-width:100%;line-height:1.7}
+.statline,.dash-split{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.statline>div{padding:23px;border-right:1px solid var(--line)}
+.statline>div:last-child{border:0}
+.statline span{display:flex;align-items:center;gap:9px;color:#becade;font-size:14px}
+.statline svg{width:17px;color:var(--warm)}
+.statline b{display:block;font-size:37px;line-height:1.45;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.workspace small{display:block;color:var(--dim);line-height:1.5}
+.welcome{display:flex;justify-content:space-between;align-items:center;padding:20px 34px;background:radial-gradient(ellipse at 86% 70%,#ff702215,transparent 34%),#101a2a}
+.welcome .furnace{width:250px}
+.welcome h2{font-size:30px;margin-bottom:9px}
+.welcome a{margin-top:18px}
+.dash-split{grid-template-columns:1fr 1fr;gap:22px}
+.meter{display:flex;background:var(--line);border-radius:5px;height:11px;overflow:hidden;margin:21px 0 16px}
+.legend,.langbars>div,.repo-list a{display:flex;align-items:center;gap:12px;font-size:14px;padding:7px 0;color:#d5deee}
+.legend i{width:9px;height:9px;border-radius:3px}
+.legend b{margin-left:auto}
+.legend small{width:42px;text-align:right}
+.langbars{margin-top:17px;max-height:183px;overflow:auto}
+.langbars>div>span{width:105px}
+.langbars>div>div{background:#243249;flex:1;height:8px;border-radius:12px}
+.langbars i{display:block;height:100%;border-radius:12px;background:linear-gradient(90deg,#ff6c23,#ffb05f)}
+.langbars b{text-align:right;width:60px;font:13px var(--mono)}
+.repo-list h2{padding:20px 24px}
+.repo-list a{padding:16px 24px;gap:25px;border-top:1px solid var(--line);flex-wrap:wrap}
+.repo-list a:hover{background:#ffffff05}
+.repo-list a>div{flex:1;min-width:180px}
+.repo-list small{margin-top:5px}
+.scanform,.preferences>.panel,.finding>.panel{padding:26px}
+.scanform label[data-tool]{min-height:76px;padding:14px 18px;gap:13px;flex-direction:row-reverse;justify-content:space-between;border:1px solid #334057}
+.scanform label[data-tool]:has(:checked){border-color:#945333;background:#ff782410}
+.scanform label[data-tool] strong{font-size:15px;font-weight:600;color:#f8fafc}
+.scanform label[data-tool] small{margin-top:4px}
+.scanform input[type=url],.scanform input[type=text]{min-height:50px;font-size:14px}
+.scanform .btn-primary{min-height:45px;padding-inline:22px}
+#samples{scroll-margin-top:20px}
+#samples .btn-secondary{margin-top:auto}
+.coverage-grid{gap:10px}
+.coverage-grid>div{padding:15px;align-content:flex-start}
+.coverage-grid>div>span:first-child{font-weight:600;margin-right:auto;font-size:14px}
+.coverage-grid>div>span:nth-child(n+3){width:100%}
+.filters .input-dark{padding-left:12px}
+.filters input.input-dark{padding-left:36px}
+.filters .relative>svg{top:14px}
+.finding>.panel:first-of-type,.finding>.panel:last-child{border-color:#664129}
+.finding h1{font-size:clamp(22px,2vw,30px)}
+.preferences .panel,.reports .panel{min-width:0}
+.reports .report-row{border-left:3px solid #ff853d}
+@media(max-width:1060px){
+ .rc-top .frame{flex-wrap:wrap;padding-top:17px;gap:8px}
+ .rc-top nav{order:3;width:100%;overflow:auto;min-height:55px;justify-content:space-between}
+ .rc-top nav a{height:55px}
+ .statline{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .statline>div:nth-child(2){border-right:0}
+ .statline>div:nth-child(-n+2){border-bottom:1px solid var(--line)}
+ .coverage-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hero{min-height:0}
+ .hero p{font-size:16px}
+ .hero .actions a{padding:12px 14px;font-size:14px}
+ .hero h1{font-size:5.9vw}
+}
+@media(max-width:760px){
+ .home nav{display:none}
+ .home header .frame{min-height:66px}
+ .rc-brand{font-size:20px}
+ .hero{display:flex;flex-direction:column;padding:42px 0 20px;text-align:center}
+ .hero .eyebrow,.actions{justify-content:center}
+ .hero h1{font-size:clamp(36px,10.5vw,64px);margin:18px 0}
+ .hero p{font-size:16px;margin-bottom:22px}
+ .hero .furnace{width:min(85%,365px);margin-top:18px}
+ .toolbelt{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;gap:12px}
+ .toolbelt span{grid-column:1/-1}
+ .toolbelt b{font-size:14px}
+ .steps,.dash-split,.coverage-grid{grid-template-columns:1fr}
+ #workflow{padding:50px 0}
+ .trail{height:64px;gap:8px;font-size:10px}
+ .trail .btn-secondary{min-height:32px;font-size:11px;padding:5px 9px}
+ .rc-top nav a{font-size:13px;padding:0 11px}
+ .review-link{font-size:12px}
+ .welcome{padding:23px}
+ .welcome .furnace{display:none}
+ .statline>div{padding:15px}
+ .statline span{font-size:12px;gap:5px}
+ .statline b{font-size:31px}
+ .workspace small{font-size:11px}
+ .repo-list a{gap:12px}
+ .workspace .panel:not(.statline,.repo-list,.overflow-hidden){padding:16px}
+ .workspace .panel{border-radius:12px}
+ .workspace td{min-width:70px}
+ .workspace footer{font-size:12px}
+ .filters select{width:100%}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:650px){
+ .rc-top nav{gap:0;overflow:visible}
+ .rc-top nav a{flex-direction:column;justify-content:center;gap:4px;padding:0 3px;font-size:clamp(10px,2.75vw,12px)}
+ .rc-top .frame{gap:12px}
+ .workspace .trail{font-size:10px;letter-spacing:0}
+ .rc-top .review-link{font-size:11px;gap:4px}
+ .rc-brand{font-size:18px;gap:4px}
+ .rc-brand svg{width:24px}
+ .workspace table{min-width:520px}
+ .workspace .panel .overflow-x-auto{max-width:100%}
+}
+@media(min-width:761px) and (max-width:1023px){.filters{flex-wrap:wrap}.filters .relative{min-width:100%}}
+.selection\:bg-blue-600\/30 *::selection {
+  background-color: rgb(37 99 235 / 0.3);
+}
+.selection\:text-blue-100 *::selection {
+  --tw-text-opacity: 1;
+  color: rgb(219 234 254 / var(--tw-text-opacity, 1));
+}
+.selection\:bg-blue-600\/30::selection {
+  background-color: rgb(37 99 235 / 0.3);
+}
+.selection\:text-blue-100::selection {
+  --tw-text-opacity: 1;
+  color: rgb(219 234 254 / var(--tw-text-opacity, 1));
+}
+.hover\:border-blue-500\/40:hover {
+  border-color: rgb(59 130 246 / 0.4);
+}
+.hover\:border-slate-700:hover {
+  --tw-border-opacity: 1;
+  border-color: rgb(51 65 85 / var(--tw-border-opacity, 1));
+}
+.hover\:bg-slate-800\/30:hover {
+  background-color: rgb(30 41 59 / 0.3);
+}
+.hover\:bg-slate-800\/40:hover {
+  background-color: rgb(30 41 59 / 0.4);
+}
+.hover\:text-blue-300:hover {
+  --tw-text-opacity: 1;
+  color: rgb(147 197 253 / var(--tw-text-opacity, 1));
+}
+.hover\:text-slate-100:hover {
+  --tw-text-opacity: 1;
+  color: rgb(241 245 249 / var(--tw-text-opacity, 1));
+}
+.hover\:underline:hover {
+  text-decoration-line: underline;
+}
+.focus\:not-sr-only:focus {
+  position: static;
+  width: auto;
+  height: auto;
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+}
+.focus\:border-red-500:focus {
+  --tw-border-opacity: 1;
+  border-color: rgb(239 68 68 / var(--tw-border-opacity, 1));
+}
+.focus\:ring-red-500:focus {
+  --tw-ring-opacity: 1;
+  --tw-ring-color: rgb(239 68 68 / var(--tw-ring-opacity, 1));
+}
+@media (min-width: 640px) {
+
+  .sm\:w-72 {
+    width: 18rem;
+  }
+
+  .sm\:grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sm\:grid-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .sm\:flex-row {
+    flex-direction: row;
+  }
+
+  .sm\:items-center {
+    align-items: center;
+  }
+
+  .sm\:text-2xl {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+}
+@media (min-width: 768px) {
+
+  .md\:col-span-3 {
+    grid-column: span 3 / span 3;
+  }
+
+  .md\:col-span-9 {
+    grid-column: span 9 / span 9;
+  }
+
+  .md\:w-40 {
+    width: 10rem;
+  }
+
+  .md\:w-44 {
+    width: 11rem;
+  }
+
+  .md\:w-48 {
+    width: 12rem;
+  }
+
+  .md\:grid-cols-12 {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .md\:grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .md\:grid-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .md\:flex-row {
+    flex-direction: row;
+  }
+
+  .md\:items-center {
+    align-items: center;
+  }
+}
+@media (min-width: 1024px) {
+
+  .lg\:col-span-2 {
+    grid-column: span 2 / span 2;
+  }
+
+  .lg\:col-span-5 {
+    grid-column: span 5 / span 5;
+  }
+
+  .lg\:col-span-6 {
+    grid-column: span 6 / span 6;
+  }
+
+  .lg\:col-span-7 {
+    grid-column: span 7 / span 7;
+  }
+
+  .lg\:grid-cols-12 {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .lg\:grid-cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .lg\:grid-cols-5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .lg\:flex-row {
+    flex-direction: row;
+  }
+
+  .lg\:flex-col {
+    flex-direction: column;
+  }
+
+  .lg\:items-start {
+    align-items: flex-start;
+  }
+
+  .lg\:items-end {
+    align-items: flex-end;
+  }
+
+  .lg\:items-center {
+    align-items: center;
+  }
+}
+
+#tour{background:#202a3c;padding:10px 4%;color:#d8e3f6;font-size:13px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}#tour a{color:#ffab7e}#tour select{margin-left:auto;background:#0e1422;padding:5px 9px;border-radius:5px}
+[hidden]{display:none!important} .workspace,.home{min-height:calc(100vh - 48px)}
+</style><body class="antialiased"><div id="tour"><strong>Design preview</strong>Illustrative data · Scans and downloads disabled<select aria-label="View page"><option value="/">Landing</option><option value="/dashboard">Dashboard</option><option value="/scanner">Scanner</option><option value="/scans/demo001">Scan Results</option><option value="/scans/demo001/findings/f001">Finding Detail</option><option value="/intelligence">Intelligence</option><option value="/reports">Reports</option><option value="/settings">Settings</option></select></div><section data-route="/" ><div class="home"><header><div class="frame"><a class="rc-brand" aria-label="RepoCooked home" href="/" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg><span>Repo<strong>Cooked</strong></span></a><nav><a href="#workflow">How it works</a><a href="/reports" data-discover="true">Reports</a></nav><a class="btn-secondary" href="/dashboard" data-discover="true">Dashboard <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a></div></header><main class="frame"><section class="hero"><div><div class="eyebrow"><i></i> Repository security auditor</div><h1>How <em>cooked</em> is<br/>your repository?</h1><p>Find risky code, exposed secrets and vulnerable dependencies. Review the evidence behind each finding and decide what to fix first.</p><div class="actions"><a class="btn-primary" href="/scanner" data-discover="true">Scan a repository <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a><a class="btn-secondary" href="/scanner#samples" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flask-conical"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"></path><path d="M6.453 15h11.094"></path><path d="M8.5 2h7"></path></svg> Try a sample</a></div><small>Public GitHub repositories and bundled examples</small></div><svg class="furnace" viewBox="0 0 560 495" aria-hidden="true"><defs><linearGradient id="fire" x1=".4" x2=".6" y2="1"><stop stop-color="#ffb040"></stop><stop offset=".52" stop-color="#ff640c"></stop><stop offset="1" stop-color="#f43c13"></stop></linearGradient><linearGradient id="metal" x2=".9" y2=".8"><stop stop-color="#3a4c69"></stop><stop offset=".52" stop-color="#192337"></stop><stop offset="1" stop-color="#101825"></stop></linearGradient><radialGradient id="glow"><stop stop-color="#ff6a19" stop-opacity=".55"></stop><stop offset="1" stop-color="#fa4700" stop-opacity="0"></stop></radialGradient><pattern id="weave" width="66" height="32" patternUnits="userSpaceOnUse"><path fill="none" stroke="#44516b" opacity=".35" d="M0 16 33 0 66 16 33 32Z"></path></pattern><radialGradient id="fade"><stop stop-color="white"></stop><stop offset="1" stop-color="white" stop-opacity="0"></stop></radialGradient><mask id="edge"><ellipse cx="280" cy="330" rx="280" ry="163" fill="url(#fade)"></ellipse></mask></defs><path fill="url(#weave)" mask="url(#edge)" d="M0 0H560V495H0Z"></path><ellipse cx="281" cy="235" rx="245" ry="225" fill="url(#glow)" opacity=".45"></ellipse><g transform="translate(0 72)"><path fill="#0b101c" stroke="#35435b" stroke-width="1.5" d="M103 288v23q0 7 10 12l151 72q16 8 32 0l151-72q10-5 10-12v-23Z"></path><path fill="url(#metal)" stroke="#475972" stroke-width="1.5" d="M113 277l151-72q16-8 32 0l151 72q20 10 0 20l-151 72q-16 8-32 0l-151-72q-20-10 0-20Z"></path><path fill="none" stroke="#b54b1c" stroke-width="2" d="M107 302l157 75q16 8 32 0l157-75"></path><circle r="2.8" cx="133" cy="319" fill="#ffb65a"></circle><circle r="2.8" cx="144" cy="324.2" fill="#ff6a1d"></circle><circle r="2.8" cx="155" cy="329.4" fill="#ff6a1d"></circle><path d="M368 359l64-31" stroke="#42516a" stroke-width="4" stroke-linecap="round"></path></g><g transform="translate(0 36)"><path fill="#0b101c" stroke="#35435b" stroke-width="1.5" d="M103 288v23q0 7 10 12l151 72q16 8 32 0l151-72q10-5 10-12v-23Z"></path><path fill="url(#metal)" stroke="#475972" stroke-width="1.5" d="M113 277l151-72q16-8 32 0l151 72q20 10 0 20l-151 72q-16 8-32 0l-151-72q-20-10 0-20Z"></path><path fill="none" stroke="#b54b1c" stroke-width="2" d="M107 302l157 75q16 8 32 0l157-75"></path><circle r="2.8" cx="133" cy="319" fill="#ffb65a"></circle><circle r="2.8" cx="144" cy="324.2" fill="#ff6a1d"></circle><circle r="2.8" cx="155" cy="329.4" fill="#ff6a1d"></circle><path d="M368 359l64-31" stroke="#42516a" stroke-width="4" stroke-linecap="round"></path></g><g transform="translate(0 0)"><path fill="#0b101c" stroke="#35435b" stroke-width="1.5" d="M103 288v23q0 7 10 12l151 72q16 8 32 0l151-72q10-5 10-12v-23Z"></path><path fill="url(#metal)" stroke="#8794ab" stroke-width="1.5" d="M113 277l151-72q16-8 32 0l151 72q20 10 0 20l-151 72q-16 8-32 0l-151-72q-20-10 0-20Z"></path><path fill="none" stroke="#ff7d29" stroke-width="2" d="M107 302l157 75q16 8 32 0l157-75"></path><circle r="2.8" cx="133" cy="319" fill="#ffb65a"></circle><circle r="2.8" cx="144" cy="324.2" fill="#ff6a1d"></circle><circle r="2.8" cx="155" cy="329.4" fill="#ff6a1d"></circle><path d="M368 359l64-31" stroke="#42516a" stroke-width="4" stroke-linecap="round"></path></g><path d="M136 287 280 219 424 287 280 355Z" stroke="#ff8548" fill="url(#glow)"></path><ellipse cx="280" cy="288" rx="156" ry="66" fill="url(#glow)"></ellipse><g class="rc-float"><path d="M246 35C310 53 343 119 325 168Q360 151 359 113C434 204 384 303 284 307C193 310 144 218 198 149Q197 177 219 187C203 122 289 109 246 35Z" fill="url(#fire)" stroke="#ff8c38" stroke-width="3"></path><path d="M281 302C211 299 190 227 243 190Q242 213 257 217C248 182 306 157 283 106C344 155 291 208 329 215Q345 203 345 183C387 261 329 303 281 302Z" fill="#ffb332"></path><path d="M281 302C233 301 225 254 253 233Q255 247 265 248Q264 220 291 196Q286 218 308 232Q329 248 317 277Q308 300 281 302Z" fill="#ffed9c"></path><rect x="199" y="185" width="167" height="72" rx="22" fill="#0c1220" stroke="#ffdb94" stroke-width="4"></rect><path d="M251 207l-17 14 17 14m63-28 17 14-17 14m-26-31-11 34" fill="none" stroke="#fff3d1" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"></path></g><rect x="180" y="104" width="7" height="12.5" transform="rotate(28 180 104)" rx="2" fill="#ff8a2f"></rect><rect x="383" y="87" width="5.6" height="10" transform="rotate(28 383 87)" rx="2" fill="#ff8a2f"></rect><rect x="433" y="197" width="7" height="12.5" transform="rotate(28 433 197)" rx="2" fill="#ff8a2f"></rect><rect x="140" y="201" width="5.6" height="10" transform="rotate(28 140 201)" rx="2" fill="#ff8a2f"></rect><rect x="321" y="43" width="4.199999999999999" height="7.5" transform="rotate(28 321 43)" rx="2" fill="#ff8a2f"></rect><rect x="392" y="250" width="4.199999999999999" height="7.5" transform="rotate(28 392 250)" rx="2" fill="#ff8a2f"></rect><rect x="128" y="246" width="2.8" height="5" transform="rotate(28 128 246)" rx="2" fill="#ff8a2f"></rect><rect x="230" y="118" width="4.199999999999999" height="7.5" transform="rotate(28 230 118)" rx="2" fill="#ff8a2f"></rect><rect x="433" y="147" width="2.8" height="5" transform="rotate(28 433 147)" rx="2" fill="#ff8a2f"></rect><rect x="204" y="55" width="2.8" height="5" transform="rotate(28 204 55)" rx="2" fill="#ff8a2f"></rect></svg></section><div class="toolbelt"><span>Integrations</span><b>Semgrep</b><b>Bandit</b><b>Ruff</b><b>Gitleaks</b><b>pip-audit</b><b>npm audit</b></div><section id="workflow"><div class="eyebrow">How it works</div><h2>From a GitHub link to a fix list.</h2><div class="steps"><a href="/scanner" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-scan-line"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 12h10"></path></svg>01 / Scan<h3>Choose your checks</h3><p>Select the tools for your project. See which checks ran and where coverage was partial.</p></a><a href="/intelligence" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-network"><rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path></svg>02 / Inspect<h3>Understand the source</h3><p>Separate application files from libraries and explore related findings together.</p></a><a href="/reports" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-check2"><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="m3 15 2 2 4-4"></path></svg>03 / Review<h3>Share the evidence</h3><p>Compare reports, record decisions and export a summary for your team.</p></a></div></section></main><footer class="frame"><a class="rc-brand" aria-label="RepoCooked home" href="/" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg><span>Repo<strong>Cooked</strong></span></a><a href="/review/index.html">Review workspace ↗</a></footer></div></section><section data-route="/dashboard" hidden><div class="workspace"><a class="sr-only focus:not-sr-only" href="#work">Skip to content</a><header class="rc-top"><div class="frame"><a class="rc-brand" aria-label="RepoCooked home" href="/" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg><span>Repo<strong>Cooked</strong></span></a><nav aria-label="Workspace"><a aria-current="page" class="current active" href="/dashboard" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg>Overview</a><a class="" href="/scanner" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-scan-line"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 12h10"></path></svg>Scanner</a><a class="" href="/intelligence" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-network"><rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path></svg>Intelligence</a><a class="" href="/reports" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-files"><path d="M20 7h-3a2 2 0 0 1-2-2V2"></path><path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z"></path><path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8"></path></svg>Reports</a><a class="" href="/settings" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings2"><path d="M20 7h-9"></path><path d="M14 17H5"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></svg>Settings</a></nav><a class="review-link" href="/review/index.html">Review workspace <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a></div></header><main id="work" class="frame"><div class="trail"><a href="/" data-discover="true">RepoCooked</a> / Overview</div><div class="space-y-6"><div class="page-line"><div><h1>Security overview</h1><p>Latest completed scan for each repository</p></div><div class="actions"><button class="btn-secondary"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-refresh-cw"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>Refresh</button><a class="btn-primary" href="/scanner" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-scan-search"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><circle cx="12" cy="12" r="3"></circle><path d="m16 16-1.9-1.9"></path></svg> New scan</a></div></div><section class="statline panel"><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-git-branch"><line x1="6" x2="6" y1="3" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>Repositories</span><b>1</b><small>1 of 1 scans completed</small></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>Findings</span><b>3</b><small>After deduplication</small></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-alert"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg>High priority</span><b class="hot">1</b><small>0 critical · 1 high</small></div><div><span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-activity"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"></path></svg>Average risk</span><b>0.74</b><small>Heuristic · 0.4S + 0.3C + 0.2E + 0.1X</small></div></section><section class="dash-split"><div class="panel p-6"><h2>Severity breakdown</h2><div class="meter"><i style="background:#EF4444;flex:0"></i><i style="background:#F97316;flex:1"></i><i style="background:#F59E0B;flex:1"></i><i style="background:#38BDF8;flex:1"></i></div><div class="legend"><i style="background:#EF4444"></i>Critical<b>0</b><small>0%</small></div><div class="legend"><i style="background:#F97316"></i>High<b>1</b><small>33%</small></div><div class="legend"><i style="background:#F59E0B"></i>Medium<b>1</b><small>33%</small></div><div class="legend"><i style="background:#38BDF8"></i>Low<b>1</b><small>33%</small></div></div><div class="panel p-6"><h2>Languages by code size</h2><div class="langbars"><div><span>TypeScript</span><div><i style="width:65%"></i></div><b>65.0%</b></div><div><span>Python</span><div><i style="width:22%"></i></div><b>22.0%</b></div><div><span>CSS</span><div><i style="width:13%"></i></div><b>13.0%</b></div></div></div></section><section class="panel repo-list"><h2>Repository coverage</h2><a href="/scans/demo001" data-discover="true"><div><strong>example/paper-plane</strong><small>5 of 5 applicable tools completed</small></div><span>3 findings</span><span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide bg-orange-500/15 text-orange-300 border-orange-500/40">high</span><strong>Risk 0.74</strong><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></section><div class="panel overflow-hidden"><div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between"><h2 class="text-sm font-semibold text-slate-100">Recent scans</h2><a class="text-xs text-blue-400 hover:text-blue-300 inline-flex items-center gap-1" href="/scanner" data-discover="true">New scan <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right h-3 w-3"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></a></div><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="bg-navy-900/70 text-slate-400 uppercase tracking-wider text-[11px]"><tr><th class="px-5 py-3">Repository</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Language</th><th class="px-4 py-3">Findings</th><th class="px-4 py-3">Risk (Heuristic)</th><th class="px-4 py-3">Created</th><th class="px-5 py-3 text-right">Action</th></tr></thead><tbody class="divide-y divide-slate-800/80"><tr class="hover:bg-slate-800/30"><td class="px-5 py-3 font-medium text-slate-200">example/paper-plane<div class="text-slate-400">main</div></td><td class="px-4 py-3"><span class="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize bg-emerald-500/15 text-emerald-300 border-emerald-500/35">completed</span></td><td class="px-4 py-3 text-slate-400">TypeScript</td><td class="px-4 py-3 font-mono text-slate-200">3</td><td class="px-4 py-3"><div class="flex items-center gap-2"><span class="font-mono text-slate-200">0.74</span><span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide bg-orange-500/15 text-orange-300 border-orange-500/40">high</span></div></td><td class="px-4 py-3 text-slate-400">Dec 20, 01:30 PM</td><td class="px-5 py-3 text-right"><a class="text-blue-400 hover:text-blue-300 font-medium" href="/scans/demo001" data-discover="true">Inspect</a></td></tr></tbody></table></div></div></div></main><footer class="frame"><span>RepoCooked · Local workspace</span><a href="/settings" data-discover="true">Analyzer status ↗</a></footer></div></section><section data-route="/scanner" hidden><div class="workspace"><a class="sr-only focus:not-sr-only" href="#work">Skip to content</a><header class="rc-top"><div class="frame"><a class="rc-brand" aria-label="RepoCooked home" href="/" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg><span>Repo<strong>Cooked</strong></span></a><nav aria-label="Workspace"><a class="" href="/dashboard" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg>Overview</a><a aria-current="page" class="current active" href="/scanner" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-scan-line"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 12h10"></path></svg>Scanner</a><a class="" href="/intelligence" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-network"><rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path></svg>Intelligence</a><a class="" href="/reports" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-files"><path d="M20 7h-3a2 2 0 0 1-2-2V2"></path><path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z"></path><path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8"></path></svg>Reports</a><a class="" href="/settings" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings2"><path d="M20 7h-9"></path><path d="M14 17H5"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></svg>Settings</a></nav><a class="review-link" href="/review/index.html">Review workspace <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a></div></header><main id="work" class="frame"><div class="trail"><a href="/" data-discover="true">RepoCooked</a> / Scanner</div><div class="space-y-6 scan-layout"><div><h1 class="text-2xl font-semibold tracking-tight text-slate-100">Repository scanner</h1><p class="text-sm text-slate-400 mt-1">Use your own repository, an authorized project or a bundled example.</p></div><form class="panel scanform p-6 space-y-5"><div class="flex items-center gap-2 text-sm font-semibold text-slate-100"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-github h-4.5 w-4.5 text-blue-400"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path><path d="M9 18c-4.51 2-5-2-7-2"></path></svg>Public GitHub repository</div><div class="grid md:grid-cols-12 gap-4"><div class="md:col-span-9"><label for="repo-url" class="block text-xs text-slate-400 mb-1.5">Repository URL (HTTPS only)</label><input id="repo-url" type="url" class="input-dark font-mono text-xs " placeholder="https://github.com/owner/repository" value=""/></div><div class="md:col-span-3"><label class="block text-xs text-slate-400 mb-1.5" for="branch">Branch (optional)</label><input id="branch" type="text" class="input-dark font-mono text-xs" placeholder="default branch" value=""/></div></div><div class="space-y-2.5"><div class="flex items-center justify-between text-sm"><strong>Analyzers · 6 of 6</strong><button type="button" class="hot text-xs">Clear selection</button></div><div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2"><label data-tool="semgrep" class="flex items-center gap-2 rounded-lg border border-slate-800 bg-navy-900/70 px-3 py-2 text-xs text-slate-300 cursor-pointer hover:border-slate-700"><input type="checkbox" class="rounded border-slate-600 bg-navy-950 text-blue-600" checked=""/><span><strong>Semgrep</strong><small>Multi-language</small></span></label><label data-tool="bandit" class="flex items-center gap-2 rounded-lg border border-slate-800 bg-navy-900/70 px-3 py-2 text-xs text-slate-300 cursor-pointer hover:border-slate-700"><input type="checkbox" class="rounded border-slate-600 bg-navy-950 text-blue-600" checked=""/><span><strong>Bandit</strong><small>Python</small></span></label><label data-tool="ruff" class="flex items-center gap-2 rounded-lg border border-slate-800 bg-navy-900/70 px-3 py-2 text-xs text-slate-300 cursor-pointer hover:border-slate-700"><input type="checkbox" class="rounded border-slate-600 bg-navy-950 text-blue-600" checked=""/><span><strong>Ruff</strong><small>Python quality &amp; S-rules</small></span></label><label data-tool="gitleaks" class="flex items-center gap-2 rounded-lg border border-slate-800 bg-navy-900/70 px-3 py-2 text-xs text-slate-300 cursor-pointer hover:border-slate-700"><input type="checkbox" class="rounded border-slate-600 bg-navy-950 text-blue-600" checked=""/><span><strong>Gitleaks</strong><small>Secrets</small></span></label><label data-tool="pip-audit" class="flex items-center gap-2 rounded-lg border border-slate-800 bg-navy-900/70 px-3 py-2 text-xs text-slate-300 cursor-pointer hover:border-slate-700"><input type="checkbox" class="rounded border-slate-600 bg-navy-950 text-blue-600" checked=""/><span><strong>pip-audit</strong><small>Python deps</small></span></label><label data-tool="npm-audit" class="flex items-center gap-2 rounded-lg border border-slate-800 bg-navy-900/70 px-3 py-2 text-xs text-slate-300 cursor-pointer hover:border-slate-700"><input type="checkbox" class="rounded border-slate-600 bg-navy-950 text-blue-600" checked=""/><span><strong>npm audit</strong><small>Node lockfiles</small></span></label></div></div><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2 border-t border-slate-800"><label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer"><input type="checkbox" class="rounded border-slate-600 bg-navy-950 text-indigo-500"/>Generate explanations. External AI receives rule metadata only and selects review checks.</label><button type="submit" disabled="" class="btn-primary shrink-0"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-scan-search h-4 w-4"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><circle cx="12" cy="12" r="3"></circle><path d="m16 16-1.9-1.9"></path></svg>Start scan</button></div></form><div id="samples" class="panel p-6 space-y-4"><div class="flex items-center gap-2 text-sm font-semibold text-slate-100"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flask-conical h-4.5 w-4.5 text-indigo-400"><path d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"></path><path d="M6.453 15h11.094"></path><path d="M8.5 2h7"></path></svg>Sample repositories</div><p class="text-xs text-slate-400">Use the selected checks on deliberately flawed examples. No GitHub download required.</p><div class="grid md:grid-cols-2 gap-4"><div class="rounded-lg border border-slate-800 bg-navy-900/70 p-4 flex flex-col justify-between gap-3"><div><div class="flex items-center justify-between gap-2"><span class="text-sm font-semibold text-slate-100 font-mono">sample-python</span><span class="text-[11px] text-slate-400">6 files</span></div><p class="text-xs text-slate-400 mt-1.5 leading-relaxed">Python practice repository</p><div class="flex gap-1.5 mt-2"><span class="text-[10px] px-2 py-0.5 rounded bg-blue-500/10 text-blue-300 border border-blue-500/20">Python</span></div></div><button class="btn-secondary text-xs w-full">Scan sample-python</button></div></div></div><div class="flex items-start gap-2.5 text-xs text-slate-500 px-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield h-4 w-4 shrink-0 text-slate-400 mt-0.5"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path></svg><p>RepoCooked restricts downloads to approved GitHub HTTPS hosts, blocks private/loopback IPs, enforces archive/file size caps, rejects symlinks and path traversal, never executes scanned code or installs packages, and deletes temporary archives immediately after scanning.</p></div></div></main><footer class="frame"><span>RepoCooked · Local workspace</span><a href="/settings" data-discover="true">Analyzer status ↗</a></footer></div></section><section data-route="/scans/demo001" hidden><div class="workspace"><a class="sr-only focus:not-sr-only" href="#work">Skip to content</a><header class="rc-top"><div class="frame"><a class="rc-brand" aria-label="RepoCooked home" href="/" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg><span>Repo<strong>Cooked</strong></span></a><nav aria-label="Workspace"><a class="" href="/dashboard" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg>Overview</a><a class="current" href="/scanner" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-scan-line"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 12h10"></path></svg>Scanner</a><a class="" href="/intelligence" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-network"><rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path></svg>Intelligence</a><a class="" href="/reports" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-files"><path d="M20 7h-3a2 2 0 0 1-2-2V2"></path><path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z"></path><path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8"></path></svg>Reports</a><a class="" href="/settings" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings2"><path d="M20 7h-9"></path><path d="M14 17H5"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></svg>Settings</a></nav><a class="review-link" href="/review/index.html">Review workspace <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a></div></header><main id="work" class="frame"><div class="trail"><a href="/" data-discover="true">RepoCooked</a> / Scanner / Results<a class="btn-secondary ml-auto" href="/scanner" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>New scan</a></div><div class="space-y-6 results"><div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4"><div><div class="flex items-center gap-2.5 flex-wrap"><h1 class="text-2xl font-semibold text-slate-100">example/paper-plane</h1><span class="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize bg-emerald-500/15 text-emerald-300 border-emerald-500/35">completed</span></div><p class="text-xs text-slate-400 mt-1 font-mono">Scan demo001 · Branch: main · 92 files scanned · 6.10s</p></div><div class="flex flex-wrap gap-2"><a class="btn-secondary text-xs py-2" href="/scans/demo001/intelligence" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-network h-3.5 w-3.5"><rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path></svg>Repo Intelligence</a><a href="/api/reports/demo001?format=html&amp;download=true" class="btn-secondary text-xs py-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-chart-column h-3.5 w-3.5"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M8 18v-1"></path><path d="M12 18v-6"></path><path d="M16 18v-3"></path></svg>HTML Report</a><a href="/api/reports/demo001?format=json&amp;download=true" class="btn-primary text-xs py-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-chart-column h-3.5 w-3.5"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M8 18v-1"></path><path d="M12 18v-6"></path><path d="M16 18v-3"></path></svg>JSON Report</a></div></div><section class="panel p-4 text-sm text-slate-300 flex flex-wrap justify-between gap-3"><div>5 of 5 applicable tools completed · 1 excluded or inapplicable</div><a class="btn-secondary text-xs" href="/review/index.html?scan=demo001">Review &amp; compare</a></section><div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-4"><div class="panel p-4 lg:col-span-2 flex items-center justify-between gap-4"><div><div class="text-[11px] uppercase tracking-wider text-slate-400">Heuristic risk</div><div class="flex items-center gap-2.5 mt-1"><span class="text-3xl font-bold font-mono text-slate-100">0.74</span><span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide bg-orange-500/15 text-orange-300 border-orange-500/40">high</span></div><div class="text-[11px] text-slate-500 mt-1">0.4S + 0.3C + 0.2E + 0.1X</div></div></div><div class="panel p-4"><div class="text-[11px] text-slate-400 uppercase tracking-wider">Unique Findings</div><div class="text-2xl font-bold font-mono text-slate-100 mt-1">3</div><div class="text-[11px] text-slate-500 mt-1">0 duplicates merged</div></div><div class="panel p-4"><div class="text-[11px] text-slate-400 uppercase tracking-wider">Critical / High</div><div class="text-2xl font-bold font-mono text-red-300 mt-1">1</div><div class="text-[11px] text-slate-500 mt-1">0 crit · 1 high</div></div><div class="panel p-4"><div class="text-[11px] text-slate-400 uppercase tracking-wider">Similarity Clusters</div><div class="text-2xl font-bold font-mono text-indigo-300 mt-1">0</div><div class="text-[11px] text-slate-500 mt-1">TF-IDF + cosine similarity</div></div></div><div class="panel p-4"><div class="text-xs font-semibold text-slate-300 mb-2.5">Analyzer coverage</div><div class="coverage-grid"><div class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-navy-900 px-3 py-1.5 text-xs" title="Check complete"><span class="font-medium text-slate-200">Semgrep</span><span class="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize bg-emerald-500/15 text-emerald-300 border-emerald-500/35">completed</span><span class="text-slate-400 font-mono">1 findings · 3.60s</span></div><div class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-navy-900 px-3 py-1.5 text-xs" title="Check complete"><span class="font-medium text-slate-200">Bandit</span><span class="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize bg-emerald-500/15 text-emerald-300 border-emerald-500/35">completed</span><span class="text-slate-400 font-mono">0 findings · 0.50s</span></div><div class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-navy-900 px-3 py-1.5 text-xs" title="Check complete"><span class="font-medium text-slate-200">Ruff</span><span class="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize bg-emerald-500/15 text-emerald-300 border-emerald-500/35">completed</span><span class="text-slate-400 font-mono">1 findings · 0.10s</span></div><div class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-navy-900 px-3 py-1.5 text-xs" title="Check complete"><span class="font-medium text-slate-200">Gitleaks</span><span class="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize bg-emerald-500/15 text-emerald-300 border-emerald-500/35">completed</span><span class="text-slate-400 font-mono">0 findings · 0.40s</span></div><div class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-navy-900 px-3 py-1.5 text-xs" title="No requirements manifest"><span class="font-medium text-slate-200">pip-audit</span><span class="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize bg-slate-800 text-slate-300 border-slate-700">not applicable</span><span class="text-slate-400 font-mono">0 findings · 0.00s</span><span class="break-words text-slate-400">No requirements manifest</span></div><div class="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-navy-900 px-3 py-1.5 text-xs" title="Check complete"><span class="font-medium text-slate-200">npm audit</span><span class="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium capitalize bg-emerald-500/15 text-emerald-300 border-emerald-500/35">completed</span><span class="text-slate-400 font-mono">1 findings · 1.20s</span></div></div></div><div class="page-line"><h2>Findings · 3 of 3</h2></div><div class="panel filters p-4 flex flex-col md:flex-row gap-3 md:items-center"><div class="relative flex-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search h-4 w-4 text-slate-500 absolute left-3 top-2.5"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><input type="text" aria-label="Search findings" maxLength="200" placeholder="Search rule ID, title, file path, CWE..." class="input-dark pl-9 text-xs" value=""/></div><select aria-label="Severity" class="input-dark md:w-40 text-xs"><option value="all" selected="">All Severities</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select><select aria-label="Analyzer" class="input-dark md:w-44 text-xs"><option value="all" selected="">All Analyzers</option><option value="semgrep">semgrep</option><option value="ruff">ruff</option><option value="npm-audit">npm-audit</option></select><select aria-label="Cluster" class="input-dark md:w-48 text-xs"><option value="" selected="">All Clusters</option></select></div><div class="space-y-6"><div class="space-y-3"><div class="flex items-center gap-2"><span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide bg-orange-500/15 text-orange-300 border-orange-500/40">high</span><span class="text-xs text-slate-400 font-mono">1 finding(s)</span></div><div class="space-y-2.5"><a class="panel p-4 block hover:border-blue-500/40 transition" href="/scans/demo001/findings/f001" data-discover="true"><div class="flex flex-col lg:flex-row lg:items-start justify-between gap-3"><div class="space-y-1.5 min-w-0"><div class="flex items-center gap-2 flex-wrap"><span class="text-sm font-semibold text-slate-100">Review the account permission check</span></div><div class="text-xs font-mono text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-1"><span>src/account.ts:42</span><span class="text-slate-600">·</span><span>example.account</span><span class="text-slate-600">·</span><span>via semgrep</span></div><p class="text-xs text-slate-400 line-clamp-2">Confirm that only the account owner can update this setting.</p></div><div class="flex lg:flex-col items-center lg:items-end gap-2 shrink-0"><div class="text-right"><div class="text-[10px] uppercase tracking-wider text-slate-500">Risk (Heuristic)</div><div class="text-base font-bold font-mono text-amber-300">0.74</div></div><span class="text-xs text-blue-400 inline-flex items-center gap-1">Details <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right h-3 w-3"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></div></div></a></div></div><div class="space-y-3"><div class="flex items-center gap-2"><span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide bg-amber-500/15 text-amber-300 border-amber-500/40">medium</span><span class="text-xs text-slate-400 font-mono">1 finding(s)</span></div><div class="space-y-2.5"><a class="panel p-4 block hover:border-blue-500/40 transition" href="/scans/demo001/findings/f002" data-discover="true"><div class="flex flex-col lg:flex-row lg:items-start justify-between gap-3"><div class="space-y-1.5 min-w-0"><div class="flex items-center gap-2 flex-wrap"><span class="text-sm font-semibold text-slate-100">Dependency update available</span></div><div class="text-xs font-mono text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-1"><span>package-lock.json:8</span><span class="text-slate-600">·</span><span>example.package</span><span class="text-slate-600">·</span><span>via npm audit</span></div><p class="text-xs text-slate-400 line-clamp-2">Review the package advisory before upgrading.</p></div><div class="flex lg:flex-col items-center lg:items-end gap-2 shrink-0"><div class="text-right"><div class="text-[10px] uppercase tracking-wider text-slate-500">Risk (Heuristic)</div><div class="text-base font-bold font-mono text-amber-300">0.53</div></div><span class="text-xs text-blue-400 inline-flex items-center gap-1">Details <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right h-3 w-3"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></div></div></a></div></div><div class="space-y-3"><div class="flex items-center gap-2"><span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide bg-sky-500/15 text-sky-300 border-sky-500/40">low</span><span class="text-xs text-slate-400 font-mono">1 finding(s)</span></div><div class="space-y-2.5"><a class="panel p-4 block hover:border-blue-500/40 transition" href="/scans/demo001/findings/f003" data-discover="true"><div class="flex flex-col lg:flex-row lg:items-start justify-between gap-3"><div class="space-y-1.5 min-w-0"><div class="flex items-center gap-2 flex-wrap"><span class="text-sm font-semibold text-slate-100">Unused import</span></div><div class="text-xs font-mono text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-1"><span>tools/build.py:2</span><span class="text-slate-600">·</span><span>ruff.F401</span><span class="text-slate-600">·</span><span>via ruff</span></div><p class="text-xs text-slate-400 line-clamp-2">Remove the unused import after checking for side effects.</p></div><div class="flex lg:flex-col items-center lg:items-end gap-2 shrink-0"><div class="text-right"><div class="text-[10px] uppercase tracking-wider text-slate-500">Risk (Heuristic)</div><div class="text-base font-bold font-mono text-amber-300">0.19</div></div><span class="text-xs text-blue-400 inline-flex items-center gap-1">Details <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right h-3 w-3"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg></span></div></div></a></div></div></div></div></main><footer class="frame"><span>RepoCooked · Local workspace</span><a href="/settings" data-discover="true">Analyzer status ↗</a></footer></div></section><section data-route="/scans/demo001/findings/f001" hidden><div class="workspace"><a class="sr-only focus:not-sr-only" href="#work">Skip to content</a><header class="rc-top"><div class="frame"><a class="rc-brand" aria-label="RepoCooked home" href="/" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg><span>Repo<strong>Cooked</strong></span></a><nav aria-label="Workspace"><a class="" href="/dashboard" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg>Overview</a><a class="current" href="/scanner" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-scan-line"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 12h10"></path></svg>Scanner</a><a class="" href="/intelligence" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-network"><rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path></svg>Intelligence</a><a class="" href="/reports" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-files"><path d="M20 7h-3a2 2 0 0 1-2-2V2"></path><path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z"></path><path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8"></path></svg>Reports</a><a class="" href="/settings" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings2"><path d="M20 7h-9"></path><path d="M14 17H5"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></svg>Settings</a></nav><a class="review-link" href="/review/index.html">Review workspace <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a></div></header><main id="work" class="frame"><div class="trail"><a href="/" data-discover="true">RepoCooked</a> / Scanner / Finding<a class="btn-secondary ml-auto" href="/scanner" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>New scan</a></div><div class="space-y-6 finding"><div class="flex items-center justify-between gap-4 flex-wrap"><a class="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-100" href="/scans/demo001" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left h-3.5 w-3.5"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>Back to Scan Results</a><button class="btn-primary text-xs py-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkles h-3.5 w-3.5"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path><path d="M4 17v2"></path><path d="M5 18H3"></path></svg>Explain finding</button></div><p class="text-xs text-slate-400">External AI selects review checks using rule metadata only. Scanner evidence stays local.</p><div class="panel p-6 space-y-3"><div class="flex items-center gap-2 flex-wrap"><span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide bg-orange-500/15 text-orange-300 border-orange-500/40">high</span><span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">semgrep</span></div><h1 class="text-xl sm:text-2xl font-semibold text-slate-100">Review the account permission check</h1><div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono text-slate-400"><span class="inline-flex items-center gap-1.5 text-slate-200"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-code2 h-3.5 w-3.5 text-blue-400"><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="m5 12-3 3 3 3"></path><path d="m9 18 3-3-3-3"></path></svg>src/account.ts:42</span><span>Rule: example.account</span><span>Confidence: medium</span><span>Source · static analysis</span></div><p class="text-sm text-slate-300 leading-relaxed pt-1">Confirm that only the account owner can update this setting.</p></div><div class="grid lg:grid-cols-12 gap-6"><div class="lg:col-span-7 space-y-6"><div class="panel p-5 space-y-3"><div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-slate-100">Scanner evidence</h2><span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-slate-400">Scanner Output</span></div><pre class="rounded-lg bg-navy-950 border border-slate-800 p-4 text-xs font-mono text-slate-200 overflow-x-auto whitespace-pre-wrap break-words">Account settings update</pre></div><div class="panel p-5 space-y-3"><div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-slate-100">Source context</h2><span title="Application source" class="text-sky-300">application</span></div><pre class="rounded-lg bg-navy-950 border border-slate-800 p-4 text-xs font-mono text-slate-300 overflow-x-auto whitespace-pre">42    updatePreferences(account, options)</pre></div><div class="panel p-5 space-y-2"><h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check h-4 w-4 text-emerald-400"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>Analyzer Remediation Guidance</h2><p class="text-xs text-slate-300 whitespace-pre-line leading-relaxed">Check ownership before accepting an update.</p></div></div><div class="lg:col-span-5 space-y-6"><div class="panel p-5 space-y-4"><div class="flex items-center justify-between"><h2 class="text-sm font-semibold text-slate-100 flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-alert h-4 w-4 text-amber-400"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="M12 8v4"></path><path d="M12 16h.01"></path></svg>Heuristic Risk Breakdown</h2><span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300">Not ML</span></div><div class="flex items-baseline gap-2.5"><span class="text-3xl font-bold font-mono text-slate-100">0.74</span><span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide bg-orange-500/15 text-orange-300 border-orange-500/40">high</span></div><div class="text-[11px] font-mono text-slate-400">0.4*S + 0.3*C + 0.2*E + 0.1*X</div><div class="space-y-3 pt-2 border-t border-slate-800"><div class="space-y-1"><div class="flex items-center justify-between text-xs"><span class="text-slate-300">Severity (S) <span class="text-slate-500 font-mono">(40%)</span></span><span class="font-mono text-slate-100">0.80</span></div><div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full bg-blue-500" style="width:80%"></div></div></div><div class="space-y-1"><div class="flex items-center justify-between text-xs"><span class="text-slate-300">Confidence (C) <span class="text-slate-500 font-mono">(30%)</span></span><span class="font-mono text-slate-100">0.60</span></div><div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full bg-blue-500" style="width:60%"></div></div></div><div class="space-y-1"><div class="flex items-center justify-between text-xs"><span class="text-slate-300">Exploitability (E) <span class="text-slate-500 font-mono">(20%)</span></span><span class="font-mono text-slate-100">0.70</span></div><div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full bg-blue-500" style="width:70%"></div></div></div><div class="space-y-1"><div class="flex items-center justify-between text-xs"><span class="text-slate-300">Exposure (X) <span class="text-slate-500 font-mono">(10%)</span></span><span class="font-mono text-slate-100">1.00</span></div><div class="h-1.5 w-full rounded-full bg-slate-800 overflow-hidden"><div class="h-full rounded-full bg-blue-500" style="width:100%"></div></div></div></div></div><div class="panel p-5 space-y-2 text-xs text-slate-400"><div class="font-semibold text-slate-200">Attribution &amp; Grouping</div><div>Primary Analyzer: <span class="font-mono text-slate-200">semgrep</span></div><div>Merged Analyzers: <span class="font-mono text-slate-200">semgrep</span></div><div>Duplicate Count Merged: <span class="font-mono text-slate-200"></span></div><div>Similarity Cluster ID: <span class="font-mono text-slate-200">—</span></div><div>Fingerprint: <span class="font-mono text-[11px] text-slate-400 break-all"></span></div></div></div></div><div class="panel p-6 border-indigo-500/35 bg-indigo-950/15 space-y-4"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-indigo-500/20 pb-3"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-sparkles h-4.5 w-4.5 text-indigo-400"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"></path><path d="M20 3v4"></path><path d="M22 5h-4"></path><path d="M4 17v2"></path><path d="M5 18H3"></path></svg><h2 class="text-sm font-semibold text-slate-100">Review guidance</h2></div></div><div class="text-xs text-slate-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3"><span>No explanation has been generated yet for this finding.</span><button class="btn-secondary text-xs">Generate Assessment</button></div></div></div></main><footer class="frame"><span>RepoCooked · Local workspace</span><a href="/settings" data-discover="true">Analyzer status ↗</a></footer></div></section><section data-route="/intelligence" hidden><div class="workspace"><a class="sr-only focus:not-sr-only" href="#work">Skip to content</a><header class="rc-top"><div class="frame"><a class="rc-brand" aria-label="RepoCooked home" href="/" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg><span>Repo<strong>Cooked</strong></span></a><nav aria-label="Workspace"><a class="" href="/dashboard" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg>Overview</a><a class="" href="/scanner" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-scan-line"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 12h10"></path></svg>Scanner</a><a aria-current="page" class="current active" href="/intelligence" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-network"><rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path></svg>Intelligence</a><a class="" href="/reports" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-files"><path d="M20 7h-3a2 2 0 0 1-2-2V2"></path><path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z"></path><path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8"></path></svg>Reports</a><a class="" href="/settings" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings2"><path d="M20 7h-9"></path><path d="M14 17H5"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></svg>Settings</a></nav><a class="review-link" href="/review/index.html">Review workspace <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a></div></header><main id="work" class="frame"><div class="trail"><a href="/" data-discover="true">RepoCooked</a> / Intelligence<a class="btn-secondary ml-auto" href="/scanner" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>New scan</a></div><div class="space-y-6"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4"><div><h1 class="text-2xl font-semibold text-slate-100">Repository intelligence</h1><p class="text-sm text-slate-400 mt-1">Explore application code, library files and dependencies for a completed scan.</p></div><select aria-label="Current scan" class="input-dark sm:w-72 text-xs font-mono"><option value="demo001" selected="">example/paper-plane (demo00)</option></select></div><section class="panel p-5 space-y-3"><h2 class="font-semibold">Source breakdown</h2><p class="text-xs text-slate-400">File names, paths and headers suggest ownership. Complexity covers up to 250 parsed files, starting with application code. Findings include every group.</p><div class="overflow-x-auto"><table class="w-full text-sm text-left whitespace-nowrap"><thead class="text-slate-400"><tr><th class="pr-5 py-2">Group</th><th class="pr-5 py-2">Files</th><th class="pr-5 py-2">Parsed</th><th class="pr-5 py-2">Lines</th><th class="pr-5 py-2">Complexity</th><th class="pr-5 py-2">Findings</th><th class="pr-5 py-2">Code bytes by language</th></tr></thead><tbody><tr class="border-t border-slate-800"><td class="py-3 pr-5 capitalize text-sky-300">application</td><td class="pr-5 font-mono">80</td><td class="pr-5 font-mono">70</td><td class="pr-5 font-mono">3720</td><td class="pr-5 font-mono">158</td><td class="pr-5 font-mono">3</td><td>—</td></tr><tr class="border-t border-slate-800"><td class="py-3 pr-5 capitalize text-sky-300">third party</td><td class="pr-5 font-mono">12</td><td class="pr-5 font-mono">6</td><td class="pr-5 font-mono">410</td><td class="pr-5 font-mono">19</td><td class="pr-5 font-mono">0</td><td>—</td></tr></tbody></table></div><details><summary class="cursor-pointer text-sm text-sky-300">Inspect file classifications</summary><div class="max-h-60 overflow-auto mt-2"></div></details><p class="text-xs text-slate-400">The language chart, syntax metrics and outliers below cover application files only. Dependencies and the file tree cover the whole imported snapshot.</p></section><div class="grid grid-cols-2 lg:grid-cols-5 gap-4"><div class="panel p-4"><div class="text-[11px] text-slate-400 uppercase tracking-wider">Tree-sitter / processed files</div><div class="text-2xl font-bold font-mono text-slate-100 mt-1">70 / 70</div></div><div class="panel p-4"><div class="text-[11px] text-slate-400 uppercase tracking-wider">Non-Empty LOC</div><div class="text-2xl font-bold font-mono text-slate-100 mt-1">3720</div></div><div class="panel p-4"><div class="text-[11px] text-slate-400 uppercase tracking-wider">Functions Found</div><div class="text-2xl font-bold font-mono text-slate-100 mt-1">85</div></div><div class="panel p-4"><div class="text-[11px] text-slate-400 uppercase tracking-wider">Classes / Structs</div><div class="text-2xl font-bold font-mono text-slate-100 mt-1">12</div></div><div class="panel p-4"><div class="text-[11px] text-slate-400 uppercase tracking-wider">Declared Deps</div><div class="text-2xl font-bold font-mono text-slate-100 mt-1">0</div></div></div><div class="grid lg:grid-cols-12 gap-6"><div class="panel p-5 lg:col-span-6"><h2 class="text-sm font-semibold text-slate-100 mb-4">Language share by code bytes</h2><div class="text-xs text-slate-500">No source languages detected.</div></div><div class="panel p-5 lg:col-span-6"><div class="flex items-center justify-between mb-3"><h2 class="text-sm font-semibold text-slate-100">File tree</h2><span class="text-[11px] text-slate-500">0 files</span></div><div class="max-h-64 overflow-y-auto rounded-lg bg-navy-950 border border-slate-800 p-2"><div class="text-xs text-slate-500 p-2">Unavailable</div></div></div></div><div class="panel p-5 space-y-4"><div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2"><div><h2 class="text-sm font-semibold text-slate-100">Related findings</h2><p class="text-xs text-slate-400">scikit-learn TF-IDF + cosine similarity (threshold 0.45)</p></div><a class="text-xs text-blue-400 hover:underline" href="/scans/demo001" data-discover="true">View findings list</a></div><div class="text-xs text-slate-500">No clusters formed.</div></div><div class="panel p-5 space-y-3"><div class="flex items-center justify-between flex-wrap gap-2"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert h-4 w-4 text-amber-400"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg><h2 class="text-sm font-semibold text-slate-100">Experimental Anomaly Detection (Isolation Forest)</h2></div><span class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300">Unsupervised · Experimental</span></div><p class="text-xs text-slate-400"></p></div><div class="panel p-5 space-y-3"><div class="flex items-center gap-2"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-package h-4 w-4 text-blue-400"><path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"></path><path d="M12 22V12"></path><path d="m3.3 7 7.703 4.734a2 2 0 0 0 1.994 0L20.7 7"></path><path d="m7.5 4.27 9 5.15"></path></svg><h2 class="text-sm font-semibold text-slate-100">Dependencies</h2></div><div class="text-xs text-slate-500">No dependency manifests parsed.</div></div></div></main><footer class="frame"><span>RepoCooked · Local workspace</span><a href="/settings" data-discover="true">Analyzer status ↗</a></footer></div></section><section data-route="/reports" hidden><div class="workspace"><a class="sr-only focus:not-sr-only" href="#work">Skip to content</a><header class="rc-top"><div class="frame"><a class="rc-brand" aria-label="RepoCooked home" href="/" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg><span>Repo<strong>Cooked</strong></span></a><nav aria-label="Workspace"><a class="" href="/dashboard" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg>Overview</a><a class="" href="/scanner" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-scan-line"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 12h10"></path></svg>Scanner</a><a class="" href="/intelligence" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-network"><rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path></svg>Intelligence</a><a aria-current="page" class="current active" href="/reports" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-files"><path d="M20 7h-3a2 2 0 0 1-2-2V2"></path><path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z"></path><path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8"></path></svg>Reports</a><a class="" href="/settings" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings2"><path d="M20 7h-9"></path><path d="M14 17H5"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></svg>Settings</a></nav><a class="review-link" href="/review/index.html">Review workspace <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a></div></header><main id="work" class="frame"><div class="trail"><a href="/" data-discover="true">RepoCooked</a> / Reports<a class="btn-secondary ml-auto" href="/scanner" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>New scan</a></div><div class="space-y-6 reports"><div><h1 class="text-2xl font-semibold text-slate-100">Audit reports</h1><p class="text-sm text-slate-400 mt-1">Review completed runs from the latest 50 scans. Compare runs on the same branch, record decisions or export a summary.</p></div><div class="panel p-4 border-indigo-500/30 bg-indigo-950/15 text-xs text-slate-300 flex items-start gap-2.5"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shield-check h-4 w-4 text-indigo-400 shrink-0 mt-0.5"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path><path d="m9 12 2 2 4-4"></path></svg><span>Choose Review &amp; compare to print a summary without excerpts, paths or private notes. Check all exports before sharing.</span></div><div class="page-line"><input type="search" aria-label="Filter reports" placeholder="Filter by repository, branch or scan ID" class="input-dark max-w-md" value=""/><a class="btn-secondary text-xs" href="/review/index.html">Open review workspace ↗</a></div><div class="space-y-3"><div class="panel report-row p-5 flex flex-wrap items-center justify-between gap-4"><div class="space-y-1"><div class="flex items-center gap-2.5 flex-wrap"><a class="font-semibold hover:underline" href="/scans/demo001" data-discover="true">example/paper-plane</a><span class="inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide bg-orange-500/15 text-orange-300 border-orange-500/40">high</span><span class="text-xs font-mono text-amber-300">Risk 0.74</span></div><div class="text-xs text-slate-400 font-mono">main · Scan demo001 · 3 findings · 92 files · Dec 20, 01:30 PM</div></div><div class="flex flex-wrap gap-2"><a class="btn-secondary text-xs" href="/review/index.html?scan=demo001">Review &amp; compare</a><a href="/api/reports/demo001?format=html" target="_blank" rel="noopener noreferrer" class="btn-secondary text-xs py-1.5"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-external-link h-3.5 w-3.5"><path d="M15 3h6v6"></path><path d="M10 14 21 3"></path><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path></svg>Preview HTML</a><a href="/api/reports/demo001?format=html&amp;download=true" class="btn-secondary text-xs py-1.5"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-code2 h-3.5 w-3.5"><path d="M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="m5 12-3 3 3 3"></path><path d="m9 18 3-3-3-3"></path></svg>Download HTML</a><a href="/api/reports/demo001?format=json&amp;download=true" class="btn-primary text-xs py-1.5"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-json h-3.5 w-3.5"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"></path><path d="M14 2v4a2 2 0 0 0 2 2h4"></path><path d="M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1"></path><path d="M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1"></path></svg><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download h-3 w-3"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>JSON</a></div></div></div></div></main><footer class="frame"><span>RepoCooked · Local workspace</span><a href="/settings" data-discover="true">Analyzer status ↗</a></footer></div></section><section data-route="/settings" hidden><div class="workspace"><a class="sr-only focus:not-sr-only" href="#work">Skip to content</a><header class="rc-top"><div class="frame"><a class="rc-brand" aria-label="RepoCooked home" href="/" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="31" height="31" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-flame"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg><span>Repo<strong>Cooked</strong></span></a><nav aria-label="Workspace"><a class="" href="/dashboard" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard"><rect width="7" height="9" x="3" y="3" rx="1"></rect><rect width="7" height="5" x="14" y="3" rx="1"></rect><rect width="7" height="9" x="14" y="12" rx="1"></rect><rect width="7" height="5" x="3" y="16" rx="1"></rect></svg>Overview</a><a class="" href="/scanner" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-scan-line"><path d="M3 7V5a2 2 0 0 1 2-2h2"></path><path d="M17 3h2a2 2 0 0 1 2 2v2"></path><path d="M21 17v2a2 2 0 0 1-2 2h-2"></path><path d="M7 21H5a2 2 0 0 1-2-2v-2"></path><path d="M7 12h10"></path></svg>Scanner</a><a class="" href="/intelligence" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-network"><rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path></svg>Intelligence</a><a class="" href="/reports" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-files"><path d="M20 7h-3a2 2 0 0 1-2-2V2"></path><path d="M9 18a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7l4 4v10a2 2 0 0 1-2 2Z"></path><path d="M3 7.6v12.8A1.6 1.6 0 0 0 4.6 22h9.8"></path></svg>Reports</a><a aria-current="page" class="current active" href="/settings" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings2"><path d="M20 7h-9"></path><path d="M14 17H5"></path><circle cx="17" cy="17" r="3"></circle><circle cx="7" cy="7" r="3"></circle></svg>Settings</a></nav><a class="review-link" href="/review/index.html">Review workspace <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a></div></header><main id="work" class="frame"><div class="trail"><a href="/" data-discover="true">RepoCooked</a> / Settings<a class="btn-secondary ml-auto" href="/scanner" data-discover="true"><svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>New scan</a></div><div class="space-y-6 preferences"><div><h1 class="text-2xl font-semibold text-slate-100">Workspace settings</h1><p class="text-sm text-slate-400 mt-1">Check which tools are available and what data stays on this machine.</p></div><div class="grid md:grid-cols-2 gap-5"><div class="panel p-5 space-y-3"><div class="flex items-center gap-2 text-sm font-semibold text-slate-100"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cpu h-4 w-4 text-indigo-400"><rect width="16" height="16" x="4" y="4" rx="2"></rect><rect width="6" height="6" x="9" y="9" rx="1"></rect><path d="M15 2v2"></path><path d="M15 20v2"></path><path d="M2 15h2"></path><path d="M2 9h2"></path><path d="M20 15h2"></path><path d="M20 9h2"></path><path d="M9 2v2"></path><path d="M9 20v2"></path></svg>AI provider</div><div class="space-y-2 text-xs"><div class="flex justify-between"><span class="text-slate-400">Configured Provider</span><span class="font-mono text-slate-200">deterministic</span></div><div class="flex justify-between"><span class="text-slate-400">API Key Present</span><span class="text-amber-300">No — deterministic fallback active</span></div><div class="flex justify-between"><span class="text-slate-400">Effective Mode</span><span class="font-mono text-slate-200">Local</span></div><div class="flex justify-between"><span class="text-slate-400">Auto-Explain Top Findings</span><span class="font-mono text-slate-200">5</span></div></div><p class="text-[11px] text-slate-500 pt-2 border-t border-slate-800">Use Start-Groq.py for a session key or configure your preferred provider in the backend environment.</p></div><div class="panel p-5 space-y-3"><div class="flex items-center gap-2 text-sm font-semibold text-slate-100"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-database h-4 w-4 text-blue-400"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5V19A9 3 0 0 0 21 19V5"></path><path d="M3 12A9 3 0 0 0 21 12"></path></svg>Workspace activity</div><div class="space-y-2 text-xs"><div class="flex justify-between"><span class="text-slate-400">Database Dialect</span><span class="font-mono text-slate-200">sqlite</span></div><div class="flex justify-between"><span class="text-slate-400">GitHub API Token</span><span class="text-slate-400">Not set (unauthenticated rate limit)</span></div><div class="flex justify-between"><span class="text-slate-400">Repositories Tracked</span><span class="font-mono text-slate-200">1</span></div><div class="flex justify-between"><span class="text-slate-400">Scans Recorded</span><span class="font-mono text-slate-200">1</span></div><div class="flex justify-between"><span class="text-slate-400">Findings Stored</span><span class="font-mono text-slate-200">3</span></div></div></div></div><section class="panel p-5 space-y-3"><h2 class="font-semibold">Local benchmark</h2><p class="text-sm text-slate-400">From the project folder, run <code class="text-sky-300">python launch.py --benchmark</code> in another terminal and refresh this page.</p><p class="text-xs text-slate-400">Synthetic Python cases measure selected rule matches only. Each tool has its own applicable cases. A dash means unavailable or undefined.</p></section><div class="panel p-5 space-y-3"><h2 class="text-sm font-semibold text-slate-100">Analyzer diagnostics</h2><p class="text-xs text-slate-400">Ready means that the version command returned successfully. Each report lists the checks that actually completed.</p><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="text-slate-400 border-b border-slate-800"><tr><th class="py-2 pr-4">Analyzer</th><th class="py-2 px-3 whitespace-nowrap">Status</th><th class="py-2 px-3">Version</th><th class="py-2 px-3">Target Languages</th></tr></thead><tbody class="divide-y divide-slate-800/70"><tr><td class="py-2.5 pr-4 font-medium text-slate-200">Semgrep</td><td class="py-2.5 px-3"><span class="inline-flex items-center gap-1 text-emerald-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check h-3.5 w-3.5"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg> Ready</span></td><td class="py-2.5 px-3 font-mono whitespace-nowrap text-slate-400">—</td><td class="py-2.5 px-3 text-slate-400">Example</td></tr><tr><td class="py-2.5 pr-4 font-medium text-slate-200">Bandit</td><td class="py-2.5 px-3"><span class="inline-flex items-center gap-1 text-emerald-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check h-3.5 w-3.5"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg> Ready</span></td><td class="py-2.5 px-3 font-mono whitespace-nowrap text-slate-400">—</td><td class="py-2.5 px-3 text-slate-400">Example</td></tr><tr><td class="py-2.5 pr-4 font-medium text-slate-200">Ruff</td><td class="py-2.5 px-3"><span class="inline-flex items-center gap-1 text-emerald-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check h-3.5 w-3.5"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg> Ready</span></td><td class="py-2.5 px-3 font-mono whitespace-nowrap text-slate-400">—</td><td class="py-2.5 px-3 text-slate-400">Example</td></tr><tr><td class="py-2.5 pr-4 font-medium text-slate-200">Gitleaks</td><td class="py-2.5 px-3"><span class="inline-flex items-center gap-1 text-emerald-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check h-3.5 w-3.5"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg> Ready</span></td><td class="py-2.5 px-3 font-mono whitespace-nowrap text-slate-400">—</td><td class="py-2.5 px-3 text-slate-400">Example</td></tr><tr><td class="py-2.5 pr-4 font-medium text-slate-200">pip-audit</td><td class="py-2.5 px-3"><span class="inline-flex items-center gap-1 text-emerald-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check h-3.5 w-3.5"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg> Ready</span></td><td class="py-2.5 px-3 font-mono whitespace-nowrap text-slate-400">—</td><td class="py-2.5 px-3 text-slate-400">Example</td></tr><tr><td class="py-2.5 pr-4 font-medium text-slate-200">npm audit</td><td class="py-2.5 px-3"><span class="inline-flex items-center gap-1 text-emerald-400"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check h-3.5 w-3.5"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg> Ready</span></td><td class="py-2.5 px-3 font-mono whitespace-nowrap text-slate-400">—</td><td class="py-2.5 px-3 text-slate-400">Example</td></tr></tbody></table></div></div><div class="panel p-5 space-y-3"><div class="flex items-center gap-2 text-sm font-semibold text-slate-100"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-lock h-4 w-4 text-emerald-400"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>Privacy and local limits</div><p class="text-xs text-slate-300 leading-relaxed">Illustrative settings for this preview.</p><div class="grid sm:grid-cols-3 gap-3 text-xs pt-2"><div class="rounded-lg bg-navy-900 border border-slate-800 p-3"><div class="text-slate-400">Max Archive / Extracted</div><div class="font-mono text-slate-100 mt-1">50 MB / 100 MB</div></div><div class="rounded-lg bg-navy-900 border border-slate-800 p-3"><div class="text-slate-400">Max Files / File Size</div><div class="font-mono text-slate-100 mt-1">2500 files / 1024 KB</div></div><div class="rounded-lg bg-navy-900 border border-slate-800 p-3"><div class="text-slate-400">Configured retention target / Snippet Window</div><div class="font-mono text-slate-100 mt-1">30 days / 20 lines</div></div></div></div><details class="panel p-5 space-y-3"><summary class="flex items-center gap-2 text-sm font-semibold text-slate-100 cursor-pointer"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-git-pull-request h-4 w-4 text-blue-400"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M13 6h3a2 2 0 0 1 2 2v7"></path><line x1="6" x2="6" y1="9" y2="21"></line></svg>Planned integrations · expand</summary><div class="grid md:grid-cols-3 gap-3"></div></details></div></main><footer class="frame"><span>RepoCooked · Local workspace</span><a href="/settings" data-discover="true">Analyzer status ↗</a></footer></div></section>
+<script>
+const choose=document.querySelector('#tour select'), pages=Array.from(document.querySelectorAll('[data-route]'));
+function show(route){
+ const page=pages.find(x=>x.dataset.route===route);
+ if(!page)return;
+ for(const el of pages)el.hidden=el!==page;
+ choose.value=route;window.scrollTo(0,0)
+}
+choose.onchange=()=>show(choose.value);
+for(const el of document.querySelectorAll('[data-route] button,[data-route] input,[data-route] select'))el.disabled=true;
+for(const el of document.querySelectorAll('[data-route] a')){
+ let route=el.getAttribute('href')||'';
+ if(route.startsWith('#'))continue;
+ if(route.includes('/review/'))route='/reports';
+ if(route.includes('/intelligence'))route='/intelligence';
+ if(route.includes('/findings/f00')&&!route.endsWith('1')||route.startsWith('/api/')){el.removeAttribute('href');el.style.opacity=.5;continue}
+ if(route.endsWith('/undefined'))route='/scans/demo001';
+ el.onclick=e=>{e.preventDefault();show(route.split('#')[0]);if(route.endsWith('#samples'))document.getElementById('samples')?.scrollIntoView()}
+}
+</script></body></html>

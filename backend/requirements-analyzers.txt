@@ -1,0 +1,6 @@
+# Static analysis Python CLI tools
+# Native Windows availability depends on Python and platform wheels.
+bandit>=1.7.10
+ruff>=0.7.0
+pip-audit>=2.7.3
+semgrep>=1.95.0

@@ -1,0 +1,100 @@
+name: "CodeGuard AI Security Scan"
+description: "Run multi-language static security analysis, secret detection, and heuristic risk scoring on pull requests with minimal permissions."
+author: "CodeGuard AI"
+
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  target-path:
+    description: "Relative repository path to scan."
+    required: false
+    default: "."
+  fail-on-severity:
+    description: "Fail the workflow if findings reach this severity or higher (critical | high | medium | low | none)."
+    required: false
+    default: "high"
+  report-path:
+    description: "Output path for the structured JSON findings report."
+    required: false
+    default: "codeguard-report.json"
+  enable-semgrep:
+    description: "Run Semgrep static analysis."
+    required: false
+    default: "true"
+  enable-bandit:
+    description: "Run Bandit for Python security checks."
+    required: false
+    default: "true"
+  enable-ruff:
+    description: "Run Ruff for Python code quality and S-rules."
+    required: false
+    default: "true"
+  enable-gitleaks:
+    description: "Run Gitleaks secret detection (values are always redacted)."
+    required: false
+    default: "true"
+  enable-pip-audit:
+    description: "Run pip-audit on requirements*.txt files."
+    required: false
+    default: "true"
+  enable-npm-audit:
+    description: "Run npm audit --package-lock-only --ignore-scripts on package-lock.json files."
+    required: false
+    default: "true"
+
+outputs:
+  total-findings:
+    description: "Total unique findings detected."
+    value: ${{ steps.scan.outputs.total-findings }}
+  overall-severity:
+    description: "Overall heuristic severity (critical | high | medium | low)."
+    value: ${{ steps.scan.outputs.overall-severity }}
+  overall-risk-score:
+    description: "Overall heuristic risk score (0.0 to 1.0)."
+    value: ${{ steps.scan.outputs.overall-risk-score }}
+  report-path:
+    description: "Path to generated JSON report."
+    value: ${{ inputs.report-path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install CodeGuard analyzer dependencies
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        pip install --quiet bandit ruff pip-audit semgrep pydantic pydantic-settings httpx pyyaml scikit-learn numpy
+
+    - name: Install Gitleaks (pinned Linux x64 release)
+      if: inputs.enable-gitleaks == 'true'
+      shell: bash
+      run: |
+        if ! command -v gitleaks >/dev/null 2>&1; then
+          GITLEAKS_VERSION="8.24.2"
+          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C /usr/local/bin gitleaks
+          chmod +x /usr/local/bin/gitleaks
+        fi
+
+    - name: Execute CodeGuard AI Scan
+      id: scan
+      shell: bash
+      env:
+        CG_TARGET_PATH: ${{ inputs.target-path }}
+        CG_FAIL_ON_SEVERITY: ${{ inputs.fail-on-severity }}
+        CG_REPORT_PATH: ${{ inputs.report-path }}
+        CG_ENABLE_SEMGREP: ${{ inputs.enable-semgrep }}
+        CG_ENABLE_BANDIT: ${{ inputs.enable-bandit }}
+        CG_ENABLE_RUFF: ${{ inputs.enable-ruff }}
+        CG_ENABLE_GITLEAKS: ${{ inputs.enable-gitleaks }}
+        CG_ENABLE_PIP_AUDIT: ${{ inputs.enable-pip-audit }}
+        CG_ENABLE_NPM_AUDIT: ${{ inputs.enable-npm-audit }}
+        PYTHONPATH: "${{ github.action_path }}/../backend"
+      run: python "${{ github.action_path }}/entrypoint.py"

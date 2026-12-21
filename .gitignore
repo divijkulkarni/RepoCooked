@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+.coverage
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+npm-debug.log*
+
+# Local DB & env secrets
+.env
+*.db
+*.sqlite
+*.sqlite3
+codeguard-report.*
+
+# Temp / OS
+.DS_Store
+Thumbs.db
+tmp/
+logs/
+*.db-wal
+*.db-shm
+*.tsbuildinfo
+.env.local
+codeguard-review*.json
+codeguard-list*.csv
+backend/benchmark-results.json
+
+.env.production
