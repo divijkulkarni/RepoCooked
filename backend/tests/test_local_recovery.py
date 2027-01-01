@@ -423,7 +423,7 @@ def test_linux_semgrep_stack_reservation(tmp_path):
     probe.write_text(
         f"#!{sys.executable} -I\n"
         "import resource\n"
-        "print(resource.getrlimit(resource.RLIMIT_STACK)[0], "
+        "print(*resource.getrlimit(resource.RLIMIT_STACK), "
         "resource.getrlimit(resource.RLIMIT_AS)[0])\n"
     )
     probe.chmod(0o700)
@@ -431,8 +431,8 @@ def test_linux_semgrep_stack_reservation(tmp_path):
     try:
         result = run_safe_subprocess([str(probe)], tmp_path, timeout=12)
         assert result.returncode == 0, result.error
-        stack, memory = map(int, result.stdout.split())
-        assert 0 < stack <= 2 << 20
+        stack, ceiling, memory = map(int, result.stdout.split())
+        assert 0 < stack <= ceiling <= 2 << 20
         assert 0 < memory <= Settings().tool_memory_mb << 20
     finally:
         tool_scope.reset(ctx)

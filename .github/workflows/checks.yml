@@ -69,6 +69,7 @@ jobs:
         run: |
           python -m venv .venv
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          .venv/bin/python -m pip install --only-binary=:all: "pip>=26.3.1"
           .venv/bin/python -m pip install -r backend/requirements.txt -r backend/requirements-grammars.txt -r backend/requirements-analyzers.txt 'cyclonedx-python-lib[json-validation]' jsonschema
           GOBIN="$RUNNER_TEMP/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
@@ -87,6 +88,7 @@ jobs:
           python backend/validate_cbom.py
           python -I backend/repocooked.py scan . --config repocooked.toml --fail-on high --format json > "$RUNNER_TEMP/self.json"
       - name: Python dependency audit
+        if: ${{ !cancelled() }}
         run: python -m pip_audit --local --progress-spinner off
   windows:
     runs-on: windows-2022

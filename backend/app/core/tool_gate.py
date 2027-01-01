@@ -18,8 +18,15 @@ def main():
         # helper threads within the unchanged process address-space budget.
         soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
         stack = 2 << 20
-        if soft == resource.RLIM_INFINITY or soft > stack:
-            resource.setrlimit(resource.RLIMIT_STACK, (stack, hard))
+        # Semgrep's core_runner raises the soft limit before exec. Bound
+        # both in this child only, retaining stricter inherited limits.
+        if hard != resource.RLIM_INFINITY:
+            stack = min(stack, hard)
+        current = stack if soft == resource.RLIM_INFINITY else min(stack, soft)
+        resource.setrlimit(resource.RLIMIT_STACK, (current, stack))
+    elif os.path.basename(sys.argv[4]) == "gitleaks":
+        # Bound Go scheduler parallelism independently of host CPU count.
+        os.environ["GOMAXPROCS"] = "1"
 
     for kind, requested in zip(
         (resource.RLIMIT_CPU, resource.RLIMIT_AS, resource.RLIMIT_FSIZE),

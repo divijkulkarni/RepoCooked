@@ -50,8 +50,11 @@ def prepare(force, with_semgrep=False):
     tools = API / ("requirements-analyzers.txt" if with_semgrep else "requirements-local.txt")
     stamp = ENV / ".backend-ready"
     grammars = API / "requirements-grammars.txt"
-    version = digest([req, tools, grammars])
+    version = "pip-26.3.1:" + digest([req, tools, grammars])
     if force or not stamp.exists() or stamp.read_text()!=version:
+        # Refresh only the project interpreter. Older Python installers can
+        # seed pip versions with known package extraction vulnerabilities.
+        run(API, PYTHON, "-m", "pip", "install", "--only-binary=:all:", "pip>=26.3.1")
         run(API,PYTHON,"-m","pip","install","-r",req,"-r",grammars)
         if os.name=="nt" or with_semgrep:
             outcome=run(API,PYTHON,"-m","pip","install","-r",tools,check=False)
