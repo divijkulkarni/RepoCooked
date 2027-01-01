@@ -70,8 +70,12 @@ jobs:
           python -m venv .venv
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
           .venv/bin/python -m pip install --only-binary=:all: "pip>=26.3.1"
-          .venv/bin/python -m pip install -r backend/requirements.txt -r backend/requirements-grammars.txt -r backend/requirements-analyzers.txt 'cyclonedx-python-lib[json-validation]' jsonschema
-          GOBIN="$RUNNER_TEMP/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1
+          .venv/bin/python -m pip install -r backend/requirements.txt -r backend/requirements-grammars.txt -r backend/requirements-local.txt 'cyclonedx-python-lib[json-validation]' jsonschema
+          sh backend/install-semgrep-native.sh "$RUNNER_TEMP/native"
+          echo "$RUNNER_TEMP/native/bin" >> "$GITHUB_PATH"
+          # Exercise the identical static scanner build used by desktop.
+          docker build -f backend/Dockerfile --target scanner-export --output "type=local,dest=$RUNNER_TEMP/bin" .
+          "$RUNNER_TEMP/bin/gitleaks" version
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Backend tests, crash recovery and parity
         working-directory: backend
@@ -89,7 +93,11 @@ jobs:
           python -I backend/repocooked.py scan . --config repocooked.toml --fail-on high --format json > "$RUNNER_TEMP/self.json"
       - name: Python dependency audit
         if: ${{ !cancelled() }}
-        run: python -m pip_audit --local --progress-spinner off
+        run: |
+          failed=0
+          python -m pip_audit --local --progress-spinner off || failed=1
+          python -m pip_audit --progress-spinner off --no-deps --disable-pip -r "$RUNNER_TEMP/native/native.txt" || failed=1
+          exit "$failed"
   windows:
     runs-on: windows-2022
     timeout-minutes: 30
@@ -132,6 +140,22 @@ jobs:
           test -n "$image"
           timeout 150 docker run --rm --user=65534:65534 --network none --read-only --cap-drop ALL --security-opt no-new-privileges --cpus 1 --memory 1g --memory-swap 1g --pids-limit 64 --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m -e HOME=/tmp -v "$PWD/sample-repositories/vuln-python-app:/snapshot:ro" --entrypoint python "$image" -I -B /app/sandbox_entry.py ruff 100 > "$RUNNER_TEMP/scan.json"
           python -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["status"]=="completed" and r["findings"]' "$RUNNER_TEMP/scan.json"
+      - name: Verify Trivy release archive
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 -o trivy.tgz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tgz' | sha256sum --check -
+          tar -xzf trivy.tgz trivy
+      - name: Audit the exact running desktop image
+        run: |
+          image=$(docker inspect --format '{{.Image}}' "$(docker compose ps -q desktop)")
+          test -n "$image"
+          echo "$image"
+          failed=0
+          "$RUNNER_TEMP/trivy" image --image-src docker --scanners vuln --severity HIGH,CRITICAL --exit-code 1 "$image" || failed=1
+          docker compose exec -T desktop pip-audit --progress-spinner off || failed=1
+          docker compose exec -T desktop pip-audit --progress-spinner off --no-deps --disable-pip -r /opt/semgrep/native.txt || failed=1
+          exit "$failed"
       - if: always()
         run: docker compose down
   release-images:
@@ -171,7 +195,7 @@ jobs:
           done
           audit=(docker run --rm --read-only --tmpfs /tmp:size=128m --cap-drop ALL --security-opt no-new-privileges beta-api:check)
           "${audit[@]}" pip-audit --progress-spinner off || failed=1
-          "${audit[@]}" sh -ec '/opt/semgrep/bin/python -m pip freeze --local >/tmp/tools && pip-audit --progress-spinner off --no-deps --disable-pip -r /tmp/tools' || failed=1
+          "${audit[@]}" pip-audit --progress-spinner off --no-deps --disable-pip -r /opt/semgrep/native.txt || failed=1
           exit "$failed"
   release-gate:
     if: always()

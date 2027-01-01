@@ -15,10 +15,8 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     sed '/^pytest/d' requirements.txt > runtime.txt && \
     sed '/^semgrep/d' requirements-analyzers.txt > tools.txt && \
     pip install --no-compile -c docker-constraints.txt -r runtime.txt -r tools.txt -r requirements-grammars.txt && pip check
-RUN --mount=type=cache,target=/root/.cache/pip \
-    python -m venv --without-pip --system-site-packages /opt/semgrep && \
-    pip --python /opt/semgrep install --no-compile -c docker-constraints.txt semgrep==1.190.0 && \
-    /opt/semgrep/bin/python -m pip check
+COPY backend/install-semgrep-native.sh ./
+RUN --mount=type=cache,target=/root/.cache/pip sed -i 's/\r$//' install-semgrep-native.sh && sh install-semgrep-native.sh /opt/semgrep
 FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS secrets_tool
 ADD --checksum=sha256:174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91 https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz /tmp/go.tgz
 RUN tar -C /usr/local -xzf /tmp/go.tgz
@@ -31,6 +29,9 @@ RUN --mount=type=cache,target=/root/go/pkg/mod go mod download github.com/zricet
     go mod tidy && go mod verify
 RUN --network=none --mount=type=cache,target=/root/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     go build -mod=readonly -trimpath -ldflags="-s -w -X github.com/zricethezav/gitleaks/v8/version.Version=8.30.1-rc61" -o /usr/local/bin/gitleaks . && gitleaks version
+
+FROM scratch AS scanner-export
+COPY --from=secrets_tool /usr/local/bin/gitleaks /gitleaks
 
 FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 \
@@ -50,7 +51,7 @@ COPY backend/alembic alembic
 COPY backend/alembic.ini backend/sandbox_entry.py ./
 COPY sample-repositories sample-repositories
 USER 1000:1000
-RUN --network=none --mount=type=tmpfs,target=/tmp pip check && /opt/semgrep/bin/python -m pip check && semgrep --version && gitleaks version && npm --version && \
+RUN --network=none --mount=type=tmpfs,target=/tmp pip check && semgrep --version && gitleaks version && npm --version && \
     mkdir -p /tmp/tool-smoke && echo 'print(1)' >/tmp/tool-smoke/check.py && \
     semgrep scan --quiet --no-git-ignore --metrics=off --disable-version-check --jobs 1 --config /app/app/engines/rules/codeguard-multi.yml /tmp/tool-smoke
 EXPOSE 8000
