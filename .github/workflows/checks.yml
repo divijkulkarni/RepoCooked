@@ -1,0 +1,186 @@
+name: RepoCooked checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Frontend
+        working-directory: frontend
+        run: |
+          npm ci --ignore-scripts
+          npm run lint
+          npm test
+          npm run build
+          npm audit --audit-level=high
+  secrets:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install versioned scanner
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Check secrets in checkout and history
+        run: |
+          git checkout-index --all --prefix="$RUNNER_TEMP/tree/"
+          gitleaks dir --redact --no-banner "$RUNNER_TEMP/tree"
+          gitleaks git --redact --no-banner
+  native:
+    outputs:
+      license: ${{ steps.licensing.outputs.present }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - id: licensing
+        run: |
+          if test -s LICENSE || test -s LICENSE.md || test -s LICENSE.txt; then echo "present=yes" >> "$GITHUB_OUTPUT"; fi
+      - name: Install scanner and test tools
+        run: |
+          python -m venv .venv
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          .venv/bin/python -m pip install -r backend/requirements.txt -r backend/requirements-grammars.txt -r backend/requirements-analyzers.txt 'cyclonedx-python-lib[json-validation]' jsonschema
+          GOBIN="$RUNNER_TEMP/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Backend tests, crash recovery and parity
+        working-directory: backend
+        run: |
+          python -m pip check
+          ruff check .
+          ruff format --check .
+          python -m pytest -q
+          python restart_check.py
+          python parity_check.py
+      - name: CLI, SARIF, CycloneDX and self-review
+        run: |
+          python backend/validate_exports.py
+          python backend/validate_cbom.py
+          python -I backend/repocooked.py scan . --config repocooked.toml --fail-on high --format json > "$RUNNER_TEMP/self.json"
+      - name: Python dependency audit
+        run: python -m pip_audit --local --progress-spinner off
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install from clean Windows checkout
+        shell: cmd
+        run: |
+          python -m venv .venv || exit /b 1
+          call Start-RepoCooked.cmd --install-only || exit /b 1
+          .venv\Scripts\python.exe -m pip check || exit /b 1
+          .venv\Scripts\python.exe -I backend\repocooked.py scan sample-repositories\vuln-python-app --tool ruff --format json > "%RUNNER_TEMP%\local.json" || exit /b 1
+  containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      COMPOSE_FILE: compose.local.yml
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Local Linux desktop without GitHub credentials
+        run: |
+          docker compose config -q
+          docker compose up --build -d --wait --wait-timeout 180
+          curl -fsS http://127.0.0.1:8765/api/ready
+          curl -fsS http://127.0.0.1:8765/home | grep -q '/assets/'
+          test "$(docker compose port desktop 8000)" = "127.0.0.1:8765"
+      - name: Check the offline tool process
+        run: |
+          image=$(docker compose images -q desktop | head -1)
+          test -n "$image"
+          timeout 150 docker run --rm --user=65534:65534 --network none --read-only --cap-drop ALL --security-opt no-new-privileges --cpus 1 --memory 1g --memory-swap 1g --pids-limit 64 --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m -e HOME=/tmp -v "$PWD/sample-repositories/vuln-python-app:/snapshot:ro" --entrypoint python "$image" -I -B /app/sandbox_entry.py ruff 100 > "$RUNNER_TEMP/scan.json"
+          python -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["status"]=="completed" and r["findings"]' "$RUNNER_TEMP/scan.json"
+      - if: always()
+        run: docker compose down
+  release-images:
+    name: Advanced self-hosting image audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate hardened configuration without live secrets
+        env:
+          PUBLIC_HOST: localhost
+          GITHUB_APP_ID: '1'
+          GITHUB_CLIENT_ID: validation-only
+          GITHUB_APP_KEY_PATH: /dev/null
+        run: docker compose -f compose.production.yml --profile jobs config --quiet
+      - name: Build all five release images locally
+        run: |
+          docker build -f backend/Dockerfile -t beta-api:check .
+          docker build -f frontend/Dockerfile.production -t beta-web:check frontend
+          docker build -f docker/Dockerfile.postgres -t beta-db:check docker
+          docker build -f docker/Dockerfile.redis -t beta-redis:check docker
+          docker build -f backend/Dockerfile.egress -t beta-egress:check .
+          docker image inspect --format '{{.Id}}' beta-{api,web,db,redis,egress}:check
+      - name: Verify Trivy release archive
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 -o trivy.tgz https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-64bit.tar.gz
+          echo 'c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6  trivy.tgz' | sha256sum --check -
+          tar -xzf trivy.tgz trivy
+      - name: Block high or critical image matches and Python advisories
+        run: |
+          failed=0
+          for image in beta-{api,web,db,redis,egress}:check; do
+            "$RUNNER_TEMP/trivy" image --image-src docker --scanners vuln --severity HIGH,CRITICAL --exit-code 1 "$image" || failed=1
+          done
+          audit=(docker run --rm --read-only --tmpfs /tmp:size=128m --cap-drop ALL --security-opt no-new-privileges beta-api:check)
+          "${audit[@]}" pip-audit --progress-spinner off || failed=1
+          "${audit[@]}" sh -ec '/opt/semgrep/bin/python -m pip freeze --local >/tmp/tools && pip-audit --progress-spinner off --no-deps --disable-pip -r /tmp/tools' || failed=1
+          exit "$failed"
+  release-gate:
+    if: always()
+    needs: [native, windows, containers, frontend, secrets]
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Require local checks and an owner-supplied license
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          HAS_LICENSE: ${{ needs.native.outputs.license }}
+        run: |
+          jq -e 'all(.[]; .result == "success")' <<<"$RESULTS"
+          test "$HAS_LICENSE" = yes || { echo "Missing project license"; exit 1; }

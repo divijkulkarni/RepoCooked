@@ -6,3 +6,20 @@
 **/*.db*
 **/__pycache__
 **/.pytest_cache
+
+*.pem
+
+.local/
+
+# Local release and development artifacts
+**/.env.*
+!**/.env.example
+!**/.env.production.example
+**/.ruff_cache/
+**/.local/
+**/node_modules/
+**/*.key
+**/*.pfx
+**/*.sqlite*-*
+**/*.sarif
+**/*Rollback*.zip

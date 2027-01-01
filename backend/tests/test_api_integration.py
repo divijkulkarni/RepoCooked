@@ -4,13 +4,11 @@ from __future__ import annotations
 
 import json
 import time
-from pathlib import Path
 
-from asgi_client import TestClient
 import pytest
+from asgi_client import TestClient
 
 from app.engines.analyzers import get_analyzer_availability
-
 from app.main import app
 
 
@@ -39,16 +37,24 @@ def test_health_and_validation_endpoints():
         assert bad.status_code == 400
 
         # Accept valid public GitHub URL format (registration only, no download)
-        ok = client.post("/api/repos", json={"url": "https://github.com/octocat/Hello-World"})
+        ok = client.post(
+            "/api/repos", json={"url": "https://github.com/octocat/Hello-World"}
+        )
         assert ok.status_code == 201
         assert ok.json()["owner"] == "octocat"
 
 
 def test_end_to_end_sample_scan_reports_and_benchmark():
-    availability = {item["name"]: item["available"] for item in get_analyzer_availability()}
+    availability = {
+        item["name"]: item["available"] for item in get_analyzer_availability()
+    }
     if not availability.get("bandit", False):
-        pytest.skip("Bandit CLI is required for the Python sample benchmark; install requirements-analyzers.txt.")
-    manifest_path = Path(__file__).resolve().parents[2] / "sample-repositories" / "expected_findings.json"
+        pytest.skip(
+            "Bandit CLI is required for the Python sample benchmark; install requirements-analyzers.txt."
+        )
+    from app.core.config import get_settings
+
+    manifest_path = get_settings().samples_dir / "expected_findings.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     with TestClient(app) as client:
@@ -83,12 +89,17 @@ def test_end_to_end_sample_scan_reports_and_benchmark():
         html_report_resp = client.get(f"/api/reports/{scan_id}?format=html")
         assert html_report_resp.status_code == 200
         assert html_report_resp.headers.get("x-content-type-options") == "nosniff"
-        assert "CODEGUARD_SYNTH_SECRET_do_not_use_in_prod_98765" not in html_report_resp.text
+        assert (
+            "CODEGUARD_SYNTH_SECRET_do_not_use_in_prod_98765"
+            not in html_report_resp.text
+        )
         assert "RepoCooked" in html_report_resp.text
 
         # Measure real precision/recall against labeled security findings in vuln-python-app
         # (Exclude dependency advisories & pure code-quality findings when comparing against SAST ground truth)
-        security_findings = [f for f in findings if f["category"] in {"security", "secret"}]
+        security_findings = [
+            f for f in findings if f["category"] in {"security", "secret"}
+        ]
         expected = manifest["expected_findings"]
         clean_files = set(manifest["clean_files"])
 
@@ -105,10 +116,20 @@ def test_end_to_end_sample_scan_reports_and_benchmark():
                     matched_finding_ids.add(f["id"])
                     break
 
-        false_positives_on_clean = [f for f in security_findings if f["file_path"] in clean_files]
+        false_positives_on_clean = [
+            f for f in security_findings if f["file_path"] in clean_files
+        ]
         recall = matched_expected / len(expected) if expected else 0.0
-        precision = len(matched_finding_ids) / len(security_findings) if security_findings else 0.0
-        fpr_clean = len({f["file_path"] for f in false_positives_on_clean}) / len(clean_files) if clean_files else 0.0
+        precision = (
+            len(matched_finding_ids) / len(security_findings)
+            if security_findings
+            else 0.0
+        )
+        fpr_clean = (
+            len({f["file_path"] for f in false_positives_on_clean}) / len(clean_files)
+            if clean_files
+            else 0.0
+        )
 
         print(
             f"\n[BENCHMARK vuln-python-app] matched={matched_expected}/{len(expected)} "
@@ -129,7 +150,13 @@ def test_html_report_escapes_malicious_script_tags():
     from app.models.entities import Finding, Repository, Scan
     from app.services.report_service import build_html_report
 
-    repo = Repository(id="r1", name="xss-test", owner="test", url="https://github.com/test/xss-test", default_branch="main")
+    repo = Repository(
+        id="r1",
+        name="xss-test",
+        owner="test",
+        url="https://github.com/test/xss-test",
+        default_branch="main",
+    )
     scan = Scan(
         id="s1",
         repository_id="r1",
@@ -163,3 +190,28 @@ def test_html_report_escapes_malicious_script_tags():
     assert "<script>alert(1)</script>" not in html
     assert "<img src=x onerror=alert(2)>" not in html
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
+
+
+def test_python_sample_labels_reference_the_labeled_statement():
+    from app.core.config import get_settings
+
+    root = get_settings().samples_dir
+    manifest = json.loads((root / "expected_findings.json").read_text(encoding="utf8"))
+    lines = (
+        (root / manifest["sample"] / "app.py").read_text(encoding="utf8").splitlines()
+    )
+    markers = {
+        "SQL injection query string": "query =",
+        "subprocess check_output shell=True": "subprocess.check_output",
+        "pickle.loads untrusted data": "pickle.loads",
+        "yaml.load without SafeLoader": "yaml.load",
+        "hashlib.md5 weak hash": "hashlib.md5",
+        "eval dynamic code execution": "eval(",
+    }
+    positions = {
+        row["label"]: row["line"]
+        for row in manifest["expected_findings"]
+        if row["file_path"] == "app.py"
+    }
+    for label, marker in markers.items():
+        assert marker in lines[positions[label] - 1], label

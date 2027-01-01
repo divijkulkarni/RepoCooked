@@ -24,13 +24,19 @@ def test_risk_formula_weights_and_labels():
 
 
 def test_low_exposure_test_file_scores_lower_than_api_route():
-    api_score, _ = compute_risk_score("high", "high", "src/api/auth.py", cwe_id="CWE-89")
-    test_score, _ = compute_risk_score("high", "high", "tests/test_auth.py", cwe_id="CWE-89")
+    api_score, _ = compute_risk_score(
+        "high", "high", "src/api/auth.py", cwe_id="CWE-89"
+    )
+    test_score, _ = compute_risk_score(
+        "high", "high", "tests/test_auth.py", cwe_id="CWE-89"
+    )
     assert api_score > test_score
 
 
 def test_secret_finding_has_elevated_exposure_even_in_test_path():
-    _, factors = compute_risk_score("high", "high", "tests/fixtures.py", cwe_id="CWE-798", is_secret=True)
+    _, factors = compute_risk_score(
+        "high", "high", "tests/fixtures.py", cwe_id="CWE-798", is_secret=True
+    )
     assert factors["exposure_x"] >= 0.75
 
 

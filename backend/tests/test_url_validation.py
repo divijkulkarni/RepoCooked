@@ -1,7 +1,7 @@
 """Security tests for repository URL validation, SSRF checks, and path traversal."""
 
-from pathlib import Path
 import zipfile
+from pathlib import Path
 
 import pytest
 
@@ -22,7 +22,9 @@ def test_valid_github_urls():
     assert parsed.name == "Hello-World"
     assert parsed.canonical_url == "https://github.com/octocat/Hello-World"
 
-    with_branch = validate_github_repo_url("https://github.com/tiangolo/fastapi/tree/master")
+    with_branch = validate_github_repo_url(
+        "https://github.com/tiangolo/fastapi/tree/master"
+    )
     assert with_branch.default_branch_hint == "master"
 
 
@@ -49,11 +51,19 @@ def test_rejects_unsafe_urls(bad_url: str):
 
 def test_outbound_ssrf_blocks_non_allowlisted_and_ip():
     with pytest.raises(SecurityValidationError):
-        validate_outbound_url("https://169.254.169.254/latest/meta-data/", {"api.github.com"}, resolve_dns=False)
+        validate_outbound_url(
+            "https://169.254.169.254/latest/meta-data/",
+            {"api.github.com"},
+            resolve_dns=False,
+        )
     with pytest.raises(SecurityValidationError):
-        validate_outbound_url("https://example.com/archive.zip", {"api.github.com"}, resolve_dns=False)
+        validate_outbound_url(
+            "https://example.com/archive.zip", {"api.github.com"}, resolve_dns=False
+        )
     with pytest.raises(SecurityValidationError):
-        validate_outbound_url("http://api.github.com/repos/a/b", {"api.github.com"}, resolve_dns=False)
+        validate_outbound_url(
+            "http://api.github.com/repos/a/b", {"api.github.com"}, resolve_dns=False
+        )
 
 
 def test_branch_validation_blocks_injection():
@@ -96,6 +106,8 @@ def test_safe_extract_zip_blocks_zip_slip_and_skips_excluded_dirs(tmp_path: Path
         zf.writestr("owner-repo-abc1234/.git/config", "ignored")
         zf.writestr("owner-repo-abc1234/image.png", b"\x89PNG\r\n")
 
-    files, _bytes, skipped, _reasons = safe_extract_zip(clean_zip, tmp_path / "clean_out", cfg)
+    files, _bytes, skipped, _reasons = safe_extract_zip(
+        clean_zip, tmp_path / "clean_out", cfg
+    )
     assert files == ["src/main.py"]
     assert skipped == 3

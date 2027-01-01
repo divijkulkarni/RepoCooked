@@ -1,4 +1,4 @@
-"""Future ML extension interfaces (explicitly NOT trained or implemented in MVP)."""
+"""Feedback ranking interfaces."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from typing import Any
 
 
 class FalsePositiveClassifier(ABC):
-    """Future supervised classifier predicting false-positive likelihood from labeled triage feedback."""
+    """supervised classifier predicting false-positive likelihood from labeled triage feedback."""
 
     is_trained: bool = False
 
@@ -17,17 +17,19 @@ class FalsePositiveClassifier(ABC):
 
 
 class FeedbackRiskPrioritizer(ABC):
-    """Future model re-weighting heuristic risk factors using organization remediation feedback."""
+    """model re-weighting heuristic risk factors using organization remediation feedback."""
 
     is_trained: bool = False
 
     @abstractmethod
-    def score(self, finding: dict[str, Any], repo_context: dict[str, Any]) -> float | None:
-        """Return calibrated priority score or None when untrained."""
+    def score(
+        self, finding: dict[str, Any], repo_context: dict[str, Any]
+    ) -> float | None:
+        """Return blended priority score or None when untrained."""
 
 
 class LearningToRankModel(ABC):
-    """Future learning-to-rank model ordering findings by developer actionability."""
+    """learning-to-rank model ordering findings by developer actionability."""
 
     is_trained: bool = False
 

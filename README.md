@@ -1,82 +1,214 @@
-# RepoCooked
-## How cooked is your repository?
+<div align="center">
 
-This is a frontend rebuild of the v0.3 diagnostics edition. It preserves analyzer logic, the Groq integration, existing rule identifiers, review format and database filename. Scores are heuristic. The heat-themed branding does not change severity levels.
+# 🔥 RepoCooked
 
-### Run on Windows
+**Know how cooked your codebase is.**
 
-Extract the complete ZIP into a fresh folder. Keep the original installation for its local history. In PowerShell open the folder containing this README.
+[![Recent commit](https://img.shields.io/github/last-commit/divijkulkarni/RepoCooked)](https://github.com/divijkulkarni/RepoCooked/commits/main/)
+[![Issues](https://img.shields.io/github/issues/divijkulkarni/RepoCooked)](https://github.com/divijkulkarni/RepoCooked/issues)
+[![Repository size](https://img.shields.io/github/repo-size/divijkulkarni/RepoCooked)](https://github.com/divijkulkarni/RepoCooked)
 
-```powershell
-python Start-Groq.py --port 8030
+[Get started](#quick-start) · [CLI](#cli) · [Analyzers](#analyzers) · [Security](#security) · [Benchmarks](docs/BENCHMARKS.md)
+
+</div>
+
+RepoCooked combines static analysis, dependency advisories and secret detection in a local workspace. Start with the risk overview, follow a finding to its evidence, then compare a second scan after fixing the code. Local explanations require no AI account. GitHub downloads and registry advisory checks use the network.
+
+![Security overview from a Bandit and Ruff scan of the bundled Python example](docs/images/dashboard.png)
+
+This run found 24 distinct issues in an intentionally vulnerable training fixture. The risk score describes the whole repository. A critical aggregate can coexist with zero individually critical findings.
+
+## Quantum Readiness
+
+In the local workspace, use **Scanner** to choose Standard Security, Post-Quantum Readiness or Comprehensive. Quantum-only scans use the shared repository and job infrastructure and skip conventional security analyzers. Comprehensive runs keep the two scores separate.
+
+[Explore the six views and scoring guide](docs/QUANTUM.md) · [API](docs/API.md#quantum-readiness) · [Architecture](docs/architecture.md#quantum-readiness)
+
+![Quantum Readiness overview for the bundled Python example](docs/images/quantum.png)
+
+The screenshot shows the bundled Python example. [Policy 2026.2](docs/QUANTUM.md) withholds scores for unknown-only evidence and incomplete eligible analysis. A name in source code does not establish runtime behavior, compliance or quantum safety. Broader provider resolution and real-world accuracy evaluation remain planned.
+
+After installation, generate a [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/json/) cryptographic bill of materials from the bundled sample.
+
+```sh
+python -I backend/repocooked.py scan sample-repositories/vuln-python-app --profile quantum --format cbom
 ```
 
-Visit http://127.0.0.1:8030/home. For local guidance without a provider, run `python launch.py --port 8030` instead. The app requires Python 3.11+, Node 22 with npm and first-run access to package registries. Set up Gitleaks on PATH. Groq uses GROQ_API_KEY or prompts for the key without echoing it.
+## Release status · 0.6.1
 
-The dashboard, scanner, findings, source intelligence, reports and settings use live API data. RepoCooked-Review.html opens offline and reads previous JSON exports. RepoCooked-Preview.html is an optional local design tour with illustrative data only.
+Free, downloadable source for single-user local evaluation. There is no hosted RepoCooked service. No account, OAuth setup, AI key or subscription is required. The default explanations are deterministic. [Security limits](docs/LIMITATIONS.md) · [Privacy](docs/security-and-privacy.md) · [Report security issues](SECURITY.md)
 
-Use `python launch.py --test` for regression tests and `python launch.py --benchmark` for a local benchmark. Full production hosting, authentication and worker isolation are outside this release.
+## Quick start
 
-## What changed
+[Download the current main branch ZIP](https://github.com/divijkulkarni/RepoCooked/archive/refs/heads/main.zip) and **extract it completely** into a short writable path such as `D:\RepoCooked`. This is the current development snapshot. For a particular published version, use the [Releases page](https://github.com/divijkulkarni/RepoCooked/releases) and verify its published checksum. Alternatively clone the repository with Git.
 
-- Evidence and general impact guidance are rendered locally. Groq, Gemini and OpenAI receive only analyzer, rule, severity, confidence and CWE metadata. They select two different review checks. Unknown IDs, extra fields, free text and provider errors trigger local fallback. This limits attribution errors. Scanner messages, inferred context and review priorities can still be wrong. A finding does not prove runtime impact.
-- Repo Intelligence shows application, third-party, generated and minified groups. Inspect each file's reason. Directory and known-library markers take precedence over generated and compact-code heuristics. Unrecognized files default to application. Non-code assets count under files but do not add to parsed metrics. The application group receives the parser budget first. Up to 250 files total contribute to parsed complexity and lines. Outliers use only parsed application files. Coverage still depends on ingestion limits and individual tool exclusions, including node_modules and build output. The scanner retains whole-snapshot languages for analyzer selection.
-- Run `python launch.py --benchmark` in another terminal from the project root. Refresh Settings → Local benchmark. Results and case labels are saved to backend/benchmark-results.json. The included reference run is separate in docs/benchmark-reference.json.
+Use a 64-bit machine. Plan for 8 GB RAM, several GB of free space and internet access for the first installation. Large scans and other applications compete for memory. Start with one small scan. Never double-click or run code from a repository you are scanning.
 
-## Benchmark interpretation
+### Windows
 
-The suite in backend/app/benchmark.py writes synthetic Python text to temporary files, then invokes production adapters. No fixture runs. Each file has one target policy rule. Other rule matches are ignored. Bandit and Ruff have 16 cases across evaluation, TLS verification, assertions used for validation and shell calls. Semgrep has 12 applicable cases because the bundled rules omit assertions. Secret and dependency analyzers are outside this suite. Unavailable tools and incomplete runs receive no scores.
+1. Install [Python 3.12 x64](https://www.python.org/downloads/windows/) with the Windows `py` launcher and [Node.js 22 with npm](https://nodejs.org/en/download). Open a new terminal after installation.
+2. Double-click **Start-RepoCooked.cmd** from the extracted folder. It creates a project virtual environment, installs dependencies and builds the interface. Keep the window open.
+3. Open [RepoCooked](http://127.0.0.1:8765/home) after the server starts. Stop it with Ctrl+C. Run the same file to start again.
 
-Precision = TP/(TP+FP), recall = TP/(TP+FN), false-positive rate = FP/(FP+TN), F1 = 2TP/(2TP+FP+FN). Undefined fractions display a dash. Results describe a small regression set only. They cannot estimate accuracy on arbitrary repositories or validate LLM performance.
+For setup diagnostics, use PowerShell in that folder.
 
-Review RepoCooked reports, check what actually ran and keep a record of follow-up decisions. This rebuild retains the existing FastAPI backend, React UI, analysis adapters and GitHub Action. It is intended for one developer on a trusted computer.
+~~~powershell
+.\Start-RepoCooked.cmd --doctor
+.\Start-RepoCooked.cmd --install-only
+.\Start-RepoCooked.cmd --port 8766
+~~~
 
-## Start on Windows
+The last command uses port 8766 if 8765 is busy. Use `--rebuild` to refresh dependencies. Default Windows installation requests Bandit, Ruff and pip-audit. npm ships with Node. Gitleaks is detected on PATH. Semgrep is optional via `--with-semgrep` because its additional dependencies have unresolved advisories. Already-installed tools remain discoverable. Review tool availability and partial coverage before relying on results. History stays in `backend/codeguard.db` by default.
 
-Extract the whole ZIP into a fresh folder. Keep your previous installation until you have verified the new one.
+### Linux with Docker
 
-**Open a report immediately** by double-clicking `RepoCooked-Review.html`. It works without a server, package installation or API key. Use **Open report** with a completed CodeGuard JSON export from your previous installation. **Try illustrative data** opens a fictional example.
+Use Docker Engine with BuildKit and Compose v2 on Linux x86-64. No host Python, Node, GitHub login, Redis or external database is needed. From the checkout root run
 
-**Start the full application** by double-clicking `Start-RepoCooked.cmd` or running the following command in PowerShell from the extracted project root.
+~~~bash
+docker compose -f compose.local.yml up --build -d --wait
+docker compose -f compose.local.yml ps
+~~~
 
-```powershell
-python launch.py
-```
+Open [RepoCooked](http://127.0.0.1:8765/home). To stop, run `docker compose -f compose.local.yml stop`. Use `docker compose -f compose.local.yml up -d --wait` to resume. Scan history is in the project’s `history` volume. Keep this volume and back it up before upgrading. The service binds the published port to IPv4 loopback. Never expose it through a remote proxy or attach untrusted containers to its network.
 
-Use Python 3.11 or newer and Node.js 22 with npm. Python 3.12 is the reference interpreter for the backend tests. The first run requires package registry access. It creates a root .venv, installs backend requirements, attempts the optional Windows Python tools and builds the frontend using npm ci. No PowerShell activation or execution policy change is required.
+### First scan
 
-After startup open [the local dashboard](http://127.0.0.1:8000/dashboard). Stop the server with Ctrl+C. If your previous server is still on port 8000, run `python launch.py --port 8010` and open [the alternate dashboard](http://127.0.0.1:8010/dashboard).
+Open [Scanner](http://127.0.0.1:8765/scanner). Choose the built-in `vuln-python-app` fixture, a public GitHub repository you may review, or a ZIP up to 50 MiB. Select Bandit and Ruff for the Python example and run Standard Security. Check each analyzer status. GitHub URLs and network advisory tools need internet access. A ZIP with local tools can be scanned without provider credentials.
 
-| Command | Result |
+Only use trusted input on the desktop. Native tools inherit your user privileges. Docker separates the application from the host but the local analyzers share its filesystem, history and outbound network. For unfamiliar repositories use a disposable VM with no secrets or personal mounts and restrict egress. The [advanced authenticated profile](docs/PRODUCTION-CANDIDATE.md) is optional, supports Standard only and has separate verification requirements.
+
+[Analyzer coverage](docs/ANALYZERS.md) · [Settings](docs/ENVIRONMENT.md) · [Architecture](docs/architecture.md) · [Recovery](docs/RECOVERY.md)
+
+<details>
+<summary>See the running scanner and results</summary>
+
+![Scanner controls](docs/images/scanner.png)
+Select a finding to inspect evidence, remediation, risk and related findings. Use the arrow keys to move between rows. On mobile, tap a row to open its details.
+
+![Findings and tool coverage](docs/images/results.png)
+
+</details>
+
+## CLI
+
+Invoke the CLI from a trusted checkout. It uses a disposable database and reads repository policy only when explicitly requested.
+
+~~~bash
+python -I backend/repocooked.py scan .
+python -I backend/repocooked.py scan . --config repocooked.toml --fail-on high
+python -I backend/repocooked.py scan . --format sarif > ../review.sarif
+python -I backend/repocooked.py scan . --format sbom > ../inventory.cdx.json
+python -I backend/repocooked.py scan . --tool ruff --exclude "fixtures/*" --format json > ../before.json
+# Make a change and repeat with the same scope.
+python -I backend/repocooked.py scan . --tool ruff --exclude "fixtures/*" --format json > ../after.json
+python -I backend/repocooked.py compare ../before.json ../after.json
+~~~
+
+Keep output outside the target. Use UTF-8 redirection, for example PowerShell 7. Ruff, Bandit and build policy run by default. Repeat `--tool` to replace that selection. The [example policy](repocooked.toml) uses relative paths with forward slashes and case-sensitive wildcards. Choose `low`, `medium`, `high`, `critical` or `none` for `fail_on`.
+
+| Exit | Meaning |
 |---|---|
-| `python launch.py --doctor` | Show interpreter, command lookup and UI build status without installing packages |
-| `python launch.py --test` | Prepare the app, then run frontend and backend tests |
-| `python launch.py --rebuild` | Refresh the managed environment and frontend build |
-| `python launch.py --review` | Open the source version of the standalone review page |
-| `python build_reader.py` | Regenerate the single-file reader after editing its source |
+| 0 | Completed within the configured gate |
+| 1 | Threshold reached |
+| 2 | Invalid input, failure or incomplete checks |
 
-## Review workflow
+Compare CLI JSON from the same repository. The command counts introduced, recurring and resolved occurrences using tool, rule, path, CWE and title. Line moves preserve the grouping. Renames, changed rules or changed coverage can look like resolutions. Dashboard reports have their own JSON format.
 
-1. Open **Reports** and select **Review & compare** on a completed run. Alternatively open an exported JSON file with the offline reader.
-2. Check **Analyzer activity** before interpreting totals. A version check only confirms the command responded. A completed scan can include skipped tools or timeouts. A new run with zero completed tools is recorded as failed.
-3. Choose **Compare previous run** when connected to the local API, or **Load baseline file** with another report for the same repository and branch. The API picks the nearest earlier completed run by creation time.
-4. Filter by severity, decision or change. Add an assignee and notes. These fields are local annotations and never send a notification.
-5. **Save review** downloads a JSON copy of the current report with your decisions. Reopen that file later to resume. The baseline must be loaded again. The server does not store annotations.
-6. **Export list** downloads a filtered CSV including private notes. **Print summary** uses the full report and excludes paths, excerpts, assignees and notes. The print dialog can save a PDF.
+## Analyzers
 
-The comparison uses analyzer, rule, path, line, title and occurrence. A moved line may appear as an addition and an absence. An absent result is not evidence of a verified fix. The offline reader accepts up to 20,000 findings and a 128 MiB file. Use smaller reports for responsive review.
+| Tool | Review focus |
+|---|---|
+| Ruff and Bandit | Python quality and security patterns |
+| Semgrep | Bundled rules for selected languages including Python, JavaScript, TypeScript, Java, Go, PHP, C and C++ |
+| Gitleaks | Potential credentials in imported files |
+| Build policy | Mutable Docker base images and GitHub Action references |
+| pip-audit | Pinned Python requirements via advisory lookup |
+| npm audit | Lockfile checks against the npm registry |
 
-## Existing user data
+Install more Python tools with `python -m pip install -r backend/requirements-analyzers.txt`. Install Gitleaks separately on PATH. Settings lists host tools. Missing tools leave coverage gaps.
 
-The desktop launcher uses backend/codeguard.db by default. It starts with a fresh database in a new extraction. To preserve an old SQLite history, stop the old server and back up its database including any matching WAL and SHM files. Copy the database set into the new backend directory before first startup. Never overwrite an existing database without a backup. The review reader works independently with JSON exports. Do not copy node_modules or an old virtual environment.
+Inspect direct and indirect packages in npm `package-lock.json` and `npm-shrinkwrap.json` package maps, Rust `Cargo.lock`, Python `uv.lock` and `poetry.lock`, and PHP `composer.lock`. Optional OSV checks add advisory links, CVE aliases, CVSS vectors and matching fix boundaries when available. Verify compatibility and runtime reachability. Unsupported locks and ambiguous relationships can leave gaps.
 
-## Local configuration
+## How it works
 
-Settings are optional. Copy .env.example to .env at the root for overrides. AI defaults to deterministic explanations and automatic generation starts off. An external AI request requires a configured provider and credentials. Keep credentials out of the frontend and source control. Dependency tools may make network requests independently.
+~~~mermaid
+flowchart LR
+  UI[React] --> API[FastAPI]
+  API --> Queue[SQL job leases]
+  Queue --> Worker[Local worker]
+  CLI[CLI] --> Worker
+  Worker --> Import[Bounded snapshot]
+  Import --> Tools[Analyzer adapters]
+  Import --> Graph[AST and dependencies]
+  Tools --> Results[Normalize and merge]
+  Graph --> Results
+  Results --> DB[(SQLite or PostgreSQL)]
+  DB --> API
+  DB --> Reports[Reports and exports]
+~~~
 
-The Windows launcher attempts to install Semgrep with the other Python tools. It uses Gitleaks from PATH. If Gitleaks is missing, run `winget install --id Gitleaks.Gitleaks -e` and reopen PowerShell. Linux and macOS launchers install only the core backend requirements. Check **Settings** for actual tool status. Native grammar availability depends on Python wheels. If a wheel is missing, use a clean extraction with Python 3.12. No feature requires running the included sample applications.
+~~~mermaid
+flowchart TD
+  A[Hash imported files] --> B{Compatible snapshot?}
+  B -->|No| C[Full checks]
+  B -->|Yes| D[Reuse eligible rows and check changes]
+  D --> E{Verify mode?}
+  E -->|Yes| F[Compare and use full output]
+  E -->|No| G[Rebuild context and score]
+  C --> G
+  F --> G
+  G --> H[Commit with current lease]
+~~~
 
-Use only your own code or projects you are authorized to review. Keep the API on loopback. This release lacks account isolation, durable background workers and a hardened execution sandbox. See [testing](docs/TESTING.md), [architecture](docs/architecture.md), [API](docs/API.md), [privacy](docs/security-and-privacy.md) and [local development](docs/deployment.md).
+In the browser, choose **Full** to rebuild a baseline, **Auto** for repeats or **Verify** to check reuse against complete output. Deletions remove cached findings. Advisory lookups rerun. Review branch history, filter findings or dismiss one with a reason. Dismissal is scan-specific and preserves evidence and severity totals.
 
-## Production candidate
-See [staging and mandatory release gates](docs/PRODUCTION-CANDIDATE.md). Do not expose the development stack or open public access before verification.
+## Security
+
+Use trusted input in native mode. Scrubbed credentials, temporary homes and execution budgets reduce exposure. Native tools retain OS filesystem and network access. The optional offline runner requires a trusted local image ID and requests read-only source, restricted resources and no external networking. Host ingestion and metadata parsing remain outside that container. **Live container isolation remains unverified.**
+
+Explanations default to local templates. Optional AI requests use classification metadata and omit code, paths and evidence. Detected secrets bypass external AI. Advisory services may receive private package names and versions. Reports and excerpts can be sensitive. See the [threat model](docs/THREAT-MODEL.md) and [disclosure policy](SECURITY.md).
+
+## Configuration and integrations
+
+| Setting | Default |
+|---|---|
+| `MAX_FILES` / `MAX_PARSED_FILES` | 2,500 imported / 250 parsed |
+| `MAX_ARCHIVE_BYTES` / `MAX_EXTRACTED_BYTES` | 50 / 100 MiB |
+| `LOCAL_CONCURRENCY` / `ANALYZER_CONCURRENCY` | Two scans and two adapters per scan |
+| `ANALYZER_TIMEOUT_SECONDS` / `SCAN_TOTAL_TIMEOUT_SECONDS` | 120 / 300 seconds |
+| `LOCAL_RETRIES` / `LOCAL_WRITES_PER_MINUTE` | Two retries, 120 writes per local process |
+| `TOOL_MEMORY_MB` / `TOOL_CPU_SECONDS` / `TOOL_SCRATCH_MB` | 1,024 / 90 / 64 per tool |
+| `LOCK_ADVISORIES` | Off |
+| `AI_PROVIDER` | deterministic |
+| `SANDBOX_IMAGE` | Empty for native mode |
+
+See [.env.example](.env.example). Keep secrets out of Git. Add a read-only GitHub Actions check after installing the tools.
+
+~~~yaml
+- name: Review application sources
+  run: python -I backend/repocooked.py scan . --config repocooked.toml --fail-on high
+~~~
+
+The [workflow](.github/workflows/checks.yml) includes tests, lint, build, secrets, dependencies, parity, exports and Docker checks. For a privileged review use policy and scanner code from a trusted revision. Keep write credentials away from PR code.
+
+Download SARIF 2.1.0 at `GET /api/reports/{scan_id}?format=sarif` and CycloneDX 1.5 with `format=sbom`. Inventory covers imported declarations and supported locks only. See [API](docs/API.md), [architecture](docs/architecture.md) and [reproducible measurements](docs/BENCHMARKS.md).
+
+## Project status
+
+Windows verification is recorded in the [test notes](docs/TESTING.md) and [benchmark notes](docs/BENCHMARKS.md). The local Semgrep 1.190.0 dependency set still has unresolved advisories for mcp and wcmatch. The isolated Docker Desktop profile has been exercised locally. Native Linux, live OAuth and hosted Actions still require verification. Skipped files, parser failures and policy exclusions limit coverage. No finding count certifies safety.
+
+[Contribute](CONTRIBUTING.md) · [Conduct](CODE_OF_CONDUCT.md) · [Roadmap](ROADMAP.md) · [Changes](CHANGELOG.md) · [Report a security issue](SECURITY.md)
+
+## License
+
+RepoCooked application source is licensed under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). This grant covers the original application, including the local rules. Third-party software, fonts, icons and other materials retain their own terms. See [third-party notices](THIRD_PARTY_NOTICES.md). Redis is obtained separately and excluded from this grant. The tested Redis 7.4 server is under [RSALv2 or SSPLv1](https://redis.io/legal/licenses/).
+
+### Self-hosting and commercial use
+
+You may self-host, modify and use the application commercially. You may charge for hosting, support or copies. If you distribute covered copies, retain notices, include the license, mark modifications and dates, and meet the applicable Corresponding Source requirements for object code. The license includes warranty and liability limitations.
+
+Under section 13, if you modify the program and users interact with it remotely over a network, prominently offer all those users free network access to the Corresponding Source of the version they use. Include your modifications and required build and installation scripts. Keep operational credentials, actual user data and scan records out of source packages. Use safe example configuration.
+
+### Source Code link
+
+An unpublished build labels its link **Source Code (upstream)**. That fallback does not meet a modified host's source-offer obligation. For a release from the official repository, make the exact source publicly downloadable, set `REPOCOOKED_SOURCE_REVISION` to that full lowercase 40-character Git commit ID before `npm run build`, or pass it as a Docker build argument to `frontend/Dockerfile.production`. Verify the link from a signed-out browser and compare the downloaded tree against the build inputs. Rebuild on every change. Forks must point the link in `frontend/src/components/Identity.tsx` to their own matching source and provide an equivalent offer to any remote users outside the web interface. A branch tip or an upstream-only link cannot supply unpublished modifications.

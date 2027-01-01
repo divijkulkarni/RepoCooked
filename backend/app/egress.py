@@ -1,18 +1,31 @@
 """Restricted HTTPS CONNECT relay for the internal scanner network."""
+
 import asyncio
 import ipaddress
+import os
 import socket
 
-HOSTS = {"api.github.com", "codeload.github.com", "pypi.org",
-         "files.pythonhosted.org", "registry.npmjs.org"}
+HOSTS = {
+    "api.github.com",
+    "codeload.github.com",
+    "pypi.org",
+    "files.pythonhosted.org",
+    "registry.npmjs.org",
+}
+if os.getenv("RC_ADVISORY_RELAY") == "1":
+    HOSTS = {"pypi.org", "files.pythonhosted.org", "registry.npmjs.org"}
 slots = asyncio.Semaphore(24)
 
 
 def target(line):
     method, addr, version = line.decode("ascii").strip().split()
     host, _, port = addr.partition(":")
-    if (method != "CONNECT" or host not in HOSTS or port != "443"
-            or version not in ("HTTP/1.0", "HTTP/1.1")):
+    if (
+        method != "CONNECT"
+        or host not in HOSTS
+        or port != "443"
+        or version not in ("HTTP/1.0", "HTTP/1.1")
+    ):
         raise ValueError("Denied")
     return host
 
@@ -33,7 +46,8 @@ async def handle(reader, writer):
                 if not line:
                     raise ValueError()
             addrs = await asyncio.get_running_loop().getaddrinfo(
-                host, 443, family=socket.AF_INET, type=socket.SOCK_STREAM)
+                host, 443, family=socket.AF_INET, type=socket.SOCK_STREAM
+            )
             ip = ipaddress.ip_address(addrs[0][4][0])
             if not ip.is_global or ip.is_multicast:
                 raise ValueError()
@@ -42,7 +56,7 @@ async def handle(reader, writer):
         async with asyncio.timeout(150), asyncio.TaskGroup() as group:
             group.create_task(pipe(reader, remote))
             group.create_task(pipe(upstream, writer))
-    except Exception:
+    except (ValueError, OSError, IndexError, RuntimeError, ExceptionGroup):
         if remote is None:
             writer.write(b"HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n")
     finally:

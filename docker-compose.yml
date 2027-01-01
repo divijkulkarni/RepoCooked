@@ -1,7 +1,11 @@
+x-logging: &bounded
+  driver: json-file
+  options: {max-size: "8m", max-file: "3"}
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:16-alpine@sha256:e7642ac3e515e24afb33f63eb6a21f3326e4c0ae6110129f5ef206ee48502c93
     restart: unless-stopped
+    logging: *bounded
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-codeguard}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-codeguard_dev_only}
@@ -21,6 +25,7 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     restart: unless-stopped
+    logging: *bounded
     depends_on:
       db:
         condition: service_healthy
@@ -36,22 +41,42 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      MAX_FILES: ${MAX_FILES:-2500}
+      MAX_PARSED_FILES: ${MAX_PARSED_FILES:-250}
+      MAX_FILE_BYTES: ${MAX_FILE_BYTES:-1048576}
+      MAX_ARCHIVE_BYTES: ${MAX_ARCHIVE_BYTES:-52428800}
+      MAX_EXTRACTED_BYTES: ${MAX_EXTRACTED_BYTES:-104857600}
+      ANALYZER_TIMEOUT_SECONDS: ${ANALYZER_TIMEOUT_SECONDS:-120}
+      SCAN_TOTAL_TIMEOUT_SECONDS: ${SCAN_TOTAL_TIMEOUT_SECONDS:-300}
+      DOWNLOAD_TIMEOUT_SECONDS: ${DOWNLOAD_TIMEOUT_SECONDS:-45}
+      GLOBAL_QUEUE_LIMIT: ${GLOBAL_QUEUE_LIMIT:-20}
+      GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-20b}
+      LOCAL_CONCURRENCY: ${LOCAL_CONCURRENCY:-2}
+      ANALYZER_CONCURRENCY: ${ANALYZER_CONCURRENCY:-2}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
       SEMGREP_CONFIG: ${SEMGREP_CONFIG:-}
     ports:
       - "127.0.0.1:8000:8000"
     security_opt:
       - no-new-privileges:true
-    read_only: false
+    cap_drop: [ALL]
+    read_only: true
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 192
     tmpfs:
-      - /tmp:size=512m,noexec,nosuid,nodev
+      - "/tmp:size=512m,noexec,nosuid,nodev"
 
   frontend:
     build:
       context: ./frontend
       dockerfile: Dockerfile
     restart: unless-stopped
+    logging: *bounded
     depends_on:
       - backend
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     environment:
       CODEGUARD_PROXY: http://backend:8000
     ports:

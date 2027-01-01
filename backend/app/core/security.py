@@ -9,11 +9,18 @@ import re
 import signal
 import socket
 import subprocess
+import tempfile
+import time
+from collections.abc import Sequence
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
-from collections.abc import Sequence
+from threading import Event, Thread
 from urllib.parse import urlparse
 
+from app.core.limits import attach_job, scan_workspace, scratch_over, tool_scope, wrap
+
+analyzer_deadline = ContextVar("analyzer_deadline", default=None)
 logger = logging.getLogger(__name__)
 
 # Valid GitHub owner and repository segment characters
@@ -24,7 +31,9 @@ _BRANCH_RE = re.compile(r"^[A-Za-z0-9._/\-]{1,120}$")
 # Secret value patterns for defensive redaction (applied before DB storage, reports, logs, and AI prompts)
 _SECRET_PATTERNS: list[re.Pattern[str]] = [
     re.compile(r"gsk_[a-zA-Z0-9_-]{16,}"),
-    re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"),
+    re.compile(
+        r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----"
+    ),
     re.compile(r"\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,255}\b"),
     re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,255}\b"),
     re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
@@ -32,22 +41,36 @@ _SECRET_PATTERNS: list[re.Pattern[str]] = [
     re.compile(r"\bAIza[0-9A-Za-z\-_]{30,45}\b"),
     re.compile(r"\bsk-(?:proj-)?[A-Za-z0-9\-_]{20,200}\b"),
     re.compile(r"\bxox[baprs]-[A-Za-z0-9\-]{10,100}\b"),
-    re.compile(r"\bEYJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\b"),
-    re.compile(r"\beyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\b"),
-    re.compile(r"(?i)(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis)://[^\s'\"`]+:[^\s'\"`@]+@[^\s'\"`]+"),
+    re.compile(
+        r"\bEYJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\b"
+    ),
+    re.compile(
+        r"\beyJ[A-Za-z0-9_\-]{10,}\.eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\b"
+    ),
+    re.compile(
+        r"(?i)(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?|redis)://[^\s'\"`]+:[^\s'\"`@]+@[^\s'\"`]+"
+    ),
+    re.compile(r"(?i)\b(?:https?|git\+https)://[^/\s@]+@[^\s'\"<>]+"),
+    re.compile(r"(?i)\b(?:bearer|basic)[ \t]+[A-Za-z0-9_.+/=-]{16,}"),
+    re.compile(r"\b(?:npm_|pypi-)[a-zA-Z0-9_-]{24,}"),
     re.compile(r"\bCODEGUARD_SYNTH_SECRET_[A-Za-z0-9_\-]+\b"),
 ]
 
-_ENV_DENYLIST_SUBSTRINGS = (
-    "API_KEY",
-    "TOKEN",
-    "SECRET",
-    "PASSWORD",
-    "PRIVATE_KEY",
-    "DATABASE_URL",
-    "CREDENTIAL",
-    "AUTH",
-)
+_CHILD_KEYS = {
+    "PATH",
+    "PATHEXT",
+    "SYSTEMROOT",
+    "WINDIR",
+    "COMSPEC",
+    "TMPDIR",
+    "TMP",
+    "TEMP",
+    "LANG",
+    "LC_ALL",
+    "SSL_CERT_FILE",
+    "SSL_CERT_DIR",
+    "LOCALAPPDATA",
+}
 
 
 class SecurityValidationError(ValueError):
@@ -78,7 +101,9 @@ def validate_branch_name(branch: str | None) -> str | None:
     return cleaned
 
 
-def validate_github_repo_url(url: str, allowed_hosts: set[str] | None = None) -> ParsedGitHubRepo:
+def validate_github_repo_url(
+    url: str, allowed_hosts: set[str] | None = None
+) -> ParsedGitHubRepo:
     """Validate and canonicalize a public GitHub repository URL.
 
     Rejects non-HTTPS schemes, embedded credentials, non-allowlisted hosts,
@@ -99,18 +124,26 @@ def validate_github_repo_url(url: str, allowed_hosts: set[str] | None = None) ->
     except ValueError as exc:
         raise SecurityValidationError("Invalid repository address or port.") from exc
     if parsed.scheme.lower() != "https":
-        raise SecurityValidationError("Only HTTPS GitHub repository URLs are permitted.")
+        raise SecurityValidationError(
+            "Only HTTPS GitHub repository URLs are permitted."
+        )
     if parsed.username or parsed.password:
-        raise SecurityValidationError("Repository URL must not include embedded credentials.")
+        raise SecurityValidationError(
+            "Repository URL must not include embedded credentials."
+        )
     if parsed.query or parsed.fragment:
-        raise SecurityValidationError("Repository URL must not include query strings or fragments.")
+        raise SecurityValidationError(
+            "Repository URL must not include query strings or fragments."
+        )
     if port not in (None, 443):
         raise SecurityValidationError("Only standard HTTPS port 443 is allowed.")
 
     host = (parsed.hostname or "").lower()
     allowed = allowed_hosts or {"github.com"}
     if host not in allowed:
-        raise SecurityValidationError(f"Host '{host}' is not in the approved GitHub host list.")
+        raise SecurityValidationError(
+            f"Host '{host}' is not in the approved GitHub host list."
+        )
 
     # Reject raw IP addresses even if somehow placed in config
     try:
@@ -122,10 +155,14 @@ def validate_github_repo_url(url: str, allowed_hosts: set[str] | None = None) ->
 
     segments = [seg for seg in parsed.path.split("/") if seg]
     if len(segments) < 2:
-        raise SecurityValidationError("GitHub URL must follow the format https://github.com/<owner>/<repo>.")
+        raise SecurityValidationError(
+            "GitHub URL must follow the format https://github.com/<owner>/<repo>."
+        )
 
     if any(seg in (".", "..") for seg in segments):
-        raise SecurityValidationError("Path traversal segments are not allowed in repository URL.")
+        raise SecurityValidationError(
+            "Path traversal segments are not allowed in repository URL."
+        )
 
     owner = segments[0]
     repo = segments[1].removesuffix(".git")
@@ -136,7 +173,9 @@ def validate_github_repo_url(url: str, allowed_hosts: set[str] | None = None) ->
         if len(segments) >= 4 and segments[2] == "tree":
             branch_hint = validate_branch_name("/".join(segments[3:]))
         else:
-            raise SecurityValidationError("URL must point to a repository root or /tree/<branch>.")
+            raise SecurityValidationError(
+                "URL must point to a repository root or /tree/<branch>."
+            )
 
     if not _OWNER_RE.match(owner):
         raise SecurityValidationError("Invalid GitHub owner name.")
@@ -144,7 +183,9 @@ def validate_github_repo_url(url: str, allowed_hosts: set[str] | None = None) ->
         raise SecurityValidationError("Invalid GitHub repository name.")
 
     canonical = f"https://{host}/{owner}/{repo}"
-    return ParsedGitHubRepo(owner=owner, name=repo, canonical_url=canonical, default_branch_hint=branch_hint)
+    return ParsedGitHubRepo(
+        owner=owner, name=repo, canonical_url=canonical, default_branch_hint=branch_hint
+    )
 
 
 def _is_disallowed_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
@@ -158,7 +199,9 @@ def _is_disallowed_ip(ip_obj: ipaddress.IPv4Address | ipaddress.IPv6Address) -> 
     )
 
 
-def validate_outbound_url(url: str, allowed_hosts: set[str], resolve_dns: bool = True) -> None:
+def validate_outbound_url(
+    url: str, allowed_hosts: set[str], resolve_dns: bool = True
+) -> None:
     """Validate an outbound download/API URL against host allowlist and SSRF IP rules."""
     try:
         parsed = urlparse(url)
@@ -170,7 +213,9 @@ def validate_outbound_url(url: str, allowed_hosts: set[str], resolve_dns: bool =
     if parsed.username or parsed.password:
         raise SecurityValidationError("Outbound URL must not embed credentials.")
     if port not in (None, 443):
-        raise SecurityValidationError("Only port 443 is permitted for outbound requests.")
+        raise SecurityValidationError(
+            "Only port 443 is permitted for outbound requests."
+        )
 
     host = (parsed.hostname or "").lower()
     if host not in allowed_hosts:
@@ -188,7 +233,9 @@ def validate_outbound_url(url: str, allowed_hosts: set[str], resolve_dns: bool =
         try:
             infos = socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM)
         except socket.gaierror as exc:
-            raise SecurityValidationError(f"DNS resolution failed for host '{host}': {exc}") from exc
+            raise SecurityValidationError(
+                f"DNS resolution failed for host '{host}': {exc}"
+            ) from exc
         if not infos:
             raise SecurityValidationError(f"No DNS records found for host '{host}'.")
         for info in infos:
@@ -214,7 +261,9 @@ def safe_resolve_child(base_dir: Path, relative_path: str) -> Path:
     try:
         target.relative_to(base_resolved)
     except ValueError as exc:
-        raise SecurityValidationError(f"Path traversal denied: {relative_path!r}") from exc
+        raise SecurityValidationError(
+            f"Path traversal denied: {relative_path!r}"
+        ) from exc
     return target
 
 
@@ -255,7 +304,15 @@ class SecretRedactingFilter(logging.Filter):
             if redacted != msg:
                 record.msg = redacted
                 record.args = ()
-        except Exception:
+        except (
+            TypeError,
+            ValueError,
+            KeyError,
+            IndexError,
+            AttributeError,
+            RuntimeError,
+            OverflowError,
+        ):
             return False  # Drop unformattable log records.
         return True
 
@@ -265,12 +322,17 @@ def scrub_subprocess_env(extra_env: dict[str, str] | None = None) -> dict[str, s
     safe_env: dict[str, str] = {}
     for key, value in os.environ.items():
         upper = key.upper()
-        if any(marker in upper for marker in _ENV_DENYLIST_SUBSTRINGS):
+        if upper not in _CHILD_KEYS:
             continue
         safe_env[key] = value
+    safe_env["PYTHONSAFEPATH"] = "1"
     safe_env["PYTHONNOUSERSITE"] = "1"
     safe_env["NO_COLOR"] = "1"
+    safe_env["SEMGREP_ENABLE_VERSION_CHECK"] = "0"
+    safe_env["SEMGREP_SEND_METRICS"] = "off"
     safe_env["TERM"] = "dumb"
+    if os.getenv("RC_ADVISORY_RELAY") == "1":
+        safe_env["HTTPS_PROXY"] = "http://egress:3128"
     if extra_env:
         safe_env.update(extra_env)
     return safe_env
@@ -298,10 +360,60 @@ def run_safe_subprocess(
     if not cmd or not isinstance(cmd, (list, tuple)):
         raise ValueError("Command must be a non-empty list or tuple of arguments.")
 
-    env = scrub_subprocess_env(extra_env)
+    deadline = analyzer_deadline.get()
+    if deadline is not None:
+        timeout = min(timeout, deadline - time.monotonic())
+        if timeout <= 0:
+            return SubprocessOutcome(-1, "", "", timed_out=True)
+    # Windows Semgrep RPC fails with long TEMP prefixes, independently of source paths.
+    # Give each CLI call a fresh short sibling tied to the job lease.
+    directory = scan_workspace.get()
+    prefix = "tmp"
+    if (
+        os.name == "nt"
+        and directory
+        and Path(str(cmd[0])).stem.lower() == "semgrep"
+        and re.fullmatch(r"repocooked-job-[a-f0-9]{32}", directory.name)
+    ):
+        prefix = "sg-" + directory.name[-16:] + "-"
+        directory = directory.parent
+    with tempfile.TemporaryDirectory(
+        dir=directory, prefix=prefix, ignore_cleanup_errors=True
+    ) as home:
+        env = scrub_subprocess_env(extra_env)
+        env.update(
+            HOME=home,
+            USERPROFILE=home,
+            XDG_CONFIG_HOME=home,
+            XDG_CACHE_HOME=home,
+            TEMP=home,
+            TMP=home,
+            TMPDIR=home,
+            LOCALAPPDATA=home,
+            APPDATA=home,
+            NPM_CONFIG_CACHE=os.path.join(home, "npm"),
+            PIP_CACHE_DIR=os.path.join(home, "pip"),
+            OPENBLAS_NUM_THREADS="1",
+            OMP_NUM_THREADS="1",
+            RAYON_NUM_THREADS="2",
+            NPM_CONFIG_USERCONFIG=os.path.join(home, ".npmrc"),
+        )
+        return _run(cmd, cwd, timeout, env, max_output_bytes)
+
+
+def _run(cmd, cwd, timeout, env, max_output_bytes):
+
+    scope = tool_scope.get()
+    job = None
+    if scope:
+        cfg, stop = scope
+        if stop.is_set():
+            return SubprocessOutcome(-1, "", "", error="Scan cancelled.")
+        cmd = wrap(cmd, cfg)
     popen_kwargs: dict = {
         "args": [str(part) for part in cmd],
         "cwd": str(cwd),
+        "stdin": subprocess.PIPE if scope and os.name == "nt" else subprocess.DEVNULL,
         "stdout": subprocess.PIPE,
         "stderr": subprocess.PIPE,
         "env": env,
@@ -316,37 +428,105 @@ def run_safe_subprocess(
     proc: subprocess.Popen[bytes] | None = None
     try:
         proc = subprocess.Popen(**popen_kwargs)
-        stdout_b, stderr_b = proc.communicate(timeout=timeout)
-        stdout = (stdout_b or b"")[:max_output_bytes].decode("utf-8", errors="replace")
-        stderr = (stderr_b or b"")[:max_output_bytes].decode("utf-8", errors="replace")
-        return SubprocessOutcome(
-            returncode=proc.returncode,
-            stdout=stdout,
-            stderr=redact_secrets(stderr),
-            timed_out=False,
-        )
-    except subprocess.TimeoutExpired:
-        if proc is not None:
+        if scope and os.name == "nt":
+            job = attach_job(proc, cfg)
+        # Drain both pipes concurrently and enforce limits before buffering all output.
+        exceeded = Event()
+        streams = [bytearray(), bytearray()]
+
+        def drain(pipe, buf):
+            with pipe:
+                while chunk := pipe.read1(65536):
+                    if len(buf) + len(chunk) > max_output_bytes:
+                        exceeded.set()
+                        _terminate_process_tree(proc)
+                        return
+                    buf.extend(chunk)
+
+        readers = [
+            Thread(target=drain, args=(pipe, buf), daemon=True)
+            for pipe, buf in zip((proc.stdout, proc.stderr), streams, strict=True)
+        ]
+        for thread in readers:
+            thread.start()
+        try:
+            if scope:
+                expires = time.monotonic() + timeout
+                while proc.poll() is None:
+                    if stop.is_set() or scratch_over(
+                        env["HOME"], cfg.tool_scratch_mb << 20
+                    ):
+                        _terminate_process_tree(proc)
+                        return SubprocessOutcome(
+                            -1,
+                            "",
+                            "",
+                            error="Scan cancelled or scratch budget exceeded.",
+                        )
+                    if time.monotonic() >= expires:
+                        raise subprocess.TimeoutExpired(cmd, timeout)
+                    try:
+                        proc.wait(
+                            timeout=min(0.2, max(0.001, expires - time.monotonic()))
+                        )
+                    except subprocess.TimeoutExpired:
+                        continue
+                if scratch_over(env["HOME"], cfg.tool_scratch_mb << 20):
+                    return SubprocessOutcome(
+                        -1, "", "", error="Scratch budget exceeded."
+                    )
+            else:
+                proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
             _terminate_process_tree(proc)
-            try:
-                stdout_b, stderr_b = proc.communicate(timeout=5)
-                stdout = (stdout_b or b"")[:100_000].decode("utf-8", errors="replace")
-                stderr = (stderr_b or b"")[:100_000].decode("utf-8", errors="replace")
-            except Exception:
-                stdout, stderr = "", ""
-        else:
-            stdout, stderr = "", ""
+            proc.wait(timeout=5)
+            return SubprocessOutcome(
+                -1, "", "", timed_out=True, error="Process deadline reached."
+            )
+        finally:
+            for thread in readers:
+                thread.join(timeout=2)
+        if exceeded.is_set() or any(thread.is_alive() for thread in readers):
+            return SubprocessOutcome(
+                -1, "", "", error="Analyzer output exceeded capture limits."
+            )
         return SubprocessOutcome(
-            returncode=-1,
-            stdout=stdout,
-            stderr=redact_secrets(stderr),
-            timed_out=True,
-            error=f"Process exceeded timeout of {timeout}s.",
+            proc.returncode,
+            streams[0].decode("utf8", "replace"),
+            redact_secrets(streams[1].decode("utf8", "replace")),
         )
     except FileNotFoundError as exc:
-        return SubprocessOutcome(returncode=-1, stdout="", stderr="", error=f"Executable not found: {exc}")
-    except Exception as exc:
-        return SubprocessOutcome(returncode=-1, stdout="", stderr="", error=redact_secrets(str(exc)))
+        return SubprocessOutcome(
+            returncode=-1, stdout="", stderr="", error=f"Executable not found: {exc}"
+        )
+    except (
+        OSError,
+        subprocess.SubprocessError,
+        RuntimeError,
+        ValueError,
+        TypeError,
+        ImportError,
+    ) as exc:
+        return SubprocessOutcome(
+            returncode=-1, stdout="", stderr="", error=redact_secrets(str(exc))
+        )
+    finally:
+        if job is not None:
+            job.Close()
+        if proc is not None and proc.poll() is None:
+            _terminate_process_tree(proc)
+            proc.wait(timeout=5)
+
+
+def _taskkill_path():
+    """Use the Windows system directory, independent of cwd and PATH."""
+    import ctypes
+
+    buf = ctypes.create_unicode_buffer(32768)
+    length = ctypes.windll.kernel32.GetSystemDirectoryW(buf, len(buf))
+    if not 0 < length < len(buf):
+        raise OSError("Windows system directory unavailable")
+    return str(Path(buf.value) / "taskkill.exe")
 
 
 def _terminate_process_tree(proc: subprocess.Popen[bytes]) -> None:
@@ -354,17 +534,17 @@ def _terminate_process_tree(proc: subprocess.Popen[bytes]) -> None:
     try:
         if os.name == "nt":
             subprocess.run(
-                ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                [_taskkill_path(), "/F", "/T", "/PID", str(proc.pid)],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 timeout=5,
-                check=False,
+                check=True,
                 shell=False,
             )
         else:
             os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
-    except Exception:
+    except (OSError, subprocess.SubprocessError):
         try:
             proc.kill()
-        except Exception:
-            pass
+        except ProcessLookupError:
+            return

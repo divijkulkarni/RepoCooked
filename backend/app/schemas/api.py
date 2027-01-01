@@ -65,7 +65,15 @@ class AnalyzerStatusSchema(BaseModel):
     name: str
     display_name: str
     target_languages: list[str] = Field(default_factory=list)
-    status: Literal["completed", "partial", "unavailable", "failed", "timeout", "skipped", "not_applicable"]
+    status: Literal[
+        "completed",
+        "partial",
+        "unavailable",
+        "failed",
+        "timeout",
+        "skipped",
+        "not_applicable",
+    ]
     version: str | None = None
     findings_count: int = 0
     duration_seconds: float = 0.0
@@ -74,17 +82,24 @@ class AnalyzerStatusSchema(BaseModel):
 
 
 class CreateRepoRequest(BaseModel):
-    url: str = Field(min_length=1, max_length=512, description="Public HTTPS GitHub repository URL")
+    url: str = Field(
+        min_length=1, max_length=512, description="Public HTTPS GitHub repository URL"
+    )
     default_branch: str | None = Field(default=None, max_length=120)
 
 
 class CreateScanRequest(BaseModel):
+    profile: Literal["standard", "quantum", "comprehensive"] = "standard"
+    check_lock_advisories: bool = False
+    scan_mode: Literal["auto", "full", "verify"] = "auto"
+    github_app: bool = False
+    pull_request: int | None = Field(default=None, ge=1, le=2147483647)
     repository_id: str | None = None
     url: str | None = Field(default=None, max_length=512)
     sample_name: str | None = Field(default=None, max_length=120)
     branch: str | None = Field(default=None, max_length=120)
     enable_ai: bool = False
-    selected_analyzers: list[str] | None = None
+    selected_analyzers: list[str] | None = Field(default=None, max_length=20)
 
 
 class RepositoryResponse(BaseModel):
@@ -106,6 +121,7 @@ class RepositoryResponse(BaseModel):
 
 
 class ScanSummaryResponse(BaseModel):
+    profile: str = "standard"
     model_config = ConfigDict(from_attributes=True)
 
     id: str
@@ -121,8 +137,8 @@ class ScanSummaryResponse(BaseModel):
     completed_at: datetime | None = None
     created_at: datetime
     duration_seconds: float | None = None
-    overall_risk_score: float
-    overall_severity: str
+    overall_risk_score: float | None
+    overall_severity: str | None
     total_findings: int
     files_scanned: int
     severity_counts: dict[str, int] = Field(default_factory=dict)
@@ -139,6 +155,10 @@ class ScanDetailResponse(ScanSummaryResponse):
 
 
 class FindingResponse(BaseModel):
+    suppression_reason: str | None = None
+    actionable: bool | None = None
+    pull_request: int | None = None
+    priority: float | None = None
     model_config = ConfigDict(from_attributes=True)
 
     id: str
@@ -172,6 +192,8 @@ class FindingResponse(BaseModel):
 
 
 class FindingListResponse(BaseModel):
+    feedback_count: int = 0
+    feedback_active: bool = False
     scan_id: str
     total: int
     filtered_total: int
@@ -203,6 +225,7 @@ class SampleRepoResponse(BaseModel):
 
 
 class SettingsStatusResponse(BaseModel):
+    offline_runner: bool = False
     benchmark: dict[str, Any] | None = None
     app_name: str
     app_env: str
@@ -217,7 +240,7 @@ class SettingsStatusResponse(BaseModel):
     analyzers: list[dict[str, Any]]
     usage: dict[str, int]
     privacy_policy: dict[str, Any]
-    future_integrations: list[dict[str, Any]]
+    github_app_enabled: bool = False
 
 
 class HealthResponse(BaseModel):
@@ -225,4 +248,4 @@ class HealthResponse(BaseModel):
     database: str
     ai_provider: str
     analyzers_available: dict[str, bool]
-    version: str = "0.3.0"
+    version: str = "0.6.1"

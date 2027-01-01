@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
+import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
@@ -28,7 +29,9 @@ def _finding_text(f: NormalizedFinding) -> str:
     )
 
 
-def deduplicate_findings(findings: list[NormalizedFinding]) -> tuple[list[NormalizedFinding], int]:
+def deduplicate_findings(
+    findings: list[NormalizedFinding],
+) -> tuple[list[NormalizedFinding], int]:
     """Deduplicate identical/overlapping findings across analyzers on the same file & line.
 
     Merges analyzer attribution and keeps the highest risk-score / severity record.
@@ -41,7 +44,9 @@ def deduplicate_findings(findings: list[NormalizedFinding]) -> tuple[list[Normal
     for f in findings:
         # Group by file, approximate line (exact line or +-0), and CWE (or normalized rule topic)
         topic = (f.cwe_id or f.title.lower().split(":", 1)[-1].strip()[:40]).lower()
-        key = (f.file_path.lower(), f.start_line, topic)
+        if f.category == "dependency" or f.is_secret or not f.cwe_id:
+            topic = (f.rule_id, f.title)
+        key = (f.file_path, f.start_line, f.category, f.is_secret, topic)
         buckets.setdefault(key, []).append(f)
 
     deduped: list[NormalizedFinding] = []
@@ -57,11 +62,17 @@ def deduplicate_findings(findings: list[NormalizedFinding]) -> tuple[list[Normal
 
         # Sort strongest finding first
         group.sort(
-            key=lambda x: (_SEVERITY_RANK.get(x.severity, 0), x.risk_score, len(x.description)),
+            key=lambda x: (
+                _SEVERITY_RANK.get(x.severity, 0),
+                x.risk_score,
+                len(x.description),
+            ),
             reverse=True,
         )
         winner = group[0]
-        analyzers = sorted({a for item in group for a in (item.merged_analyzers or [item.analyzer])})
+        analyzers = sorted(
+            {a for item in group for a in (item.merged_analyzers or [item.analyzer])}
+        )
         winner.merged_analyzers = analyzers
         winner.duplicate_count = len(group)
         if not winner.cwe_id:
@@ -69,7 +80,14 @@ def deduplicate_findings(findings: list[NormalizedFinding]) -> tuple[list[Normal
         deduped.append(winner)
         removed += len(group) - 1
 
-    deduped.sort(key=lambda x: (-x.risk_score, -_SEVERITY_RANK.get(x.severity, 0), x.file_path, x.start_line))
+    deduped.sort(
+        key=lambda x: (
+            -x.risk_score,
+            -_SEVERITY_RANK.get(x.severity, 0),
+            x.file_path,
+            x.start_line,
+        )
+    )
     return deduped, removed
 
 
@@ -93,16 +111,26 @@ def cluster_similar_findings(
                 "count": 1,
                 "max_severity": findings[0].severity,
                 "files": [findings[0].file_path],
-                "analyzers": sorted(set(findings[0].merged_analyzers or [findings[0].analyzer])),
+                "analyzers": sorted(
+                    set(findings[0].merged_analyzers or [findings[0].analyzer])
+                ),
                 "finding_fingerprints": [findings[0].fingerprint],
             }
         ]
 
     corpus = [_finding_text(f) for f in findings]
     try:
-        vectorizer = TfidfVectorizer(stop_words="english", ngram_range=(1, 2), max_features=1000)
+        vectorizer = TfidfVectorizer(
+            stop_words="english", ngram_range=(1, 2), max_features=1000
+        )
         tfidf = vectorizer.fit_transform(corpus)
-        sim_matrix = cosine_similarity(tfidf)
+        # Preserve document frequencies, then compare each distinct text once.
+        representatives = {}
+        indices = []
+        for row, text in enumerate(corpus):
+            # Zero vectors have no positive similarity, even to one another.
+            key = text if tfidf.indptr[row] != tfidf.indptr[row + 1] else row
+            indices.append(representatives.setdefault(key, row))
     except ValueError:
         # Fallback if all documents contain only stopwords/empty tokens
         for idx, f in enumerate(findings):
@@ -124,10 +152,18 @@ def cluster_similar_findings(
         if ra != rb:
             parent[rb] = ra
 
-    for i in range(n):
-        for j in range(i + 1, n):
-            if float(sim_matrix[i, j]) >= similarity_threshold:
-                union(i, j)
+    for row, rep in enumerate(indices):
+        union(rep, row)
+    rows = list(representatives.values())
+    unique = tfidf[rows]
+    # Bound temporary dense output even when every document is different.
+    block = max(1, min(128, 500_000 // len(rows)))
+    for start in range(0, len(rows), block):
+        sims = cosine_similarity(unique[start : start + block], unique[start:])
+        for offset, scores in enumerate(sims):
+            i = start + offset
+            for j in np.flatnonzero(scores[offset + 1 :] >= similarity_threshold):
+                union(rows[i], rows[i + 1 + int(j)])
 
     groups: dict[int, list[NormalizedFinding]] = {}
     for idx, f in enumerate(findings):
@@ -144,8 +180,14 @@ def cluster_similar_findings(
         for f in grp:
             f.cluster_id = cid
         cwe_counts = Counter(f.cwe_id for f in grp if f.cwe_id)
-        top_title = Counter(f.title.split(":", 1)[-1].strip() for f in grp).most_common(1)[0][0]
-        label = f"{cwe_counts.most_common(1)[0][0]} — {top_title}" if cwe_counts else top_title
+        top_title = Counter(f.title.split(":", 1)[-1].strip() for f in grp).most_common(
+            1
+        )[0][0]
+        label = (
+            f"{cwe_counts.most_common(1)[0][0]} — {top_title}"
+            if cwe_counts
+            else top_title
+        )
         max_sev = max(grp, key=lambda x: _SEVERITY_RANK.get(x.severity, 0)).severity
         cluster_summaries.append(
             {
@@ -154,7 +196,9 @@ def cluster_similar_findings(
                 "count": len(grp),
                 "max_severity": max_sev,
                 "files": sorted({f.file_path for f in grp})[:20],
-                "analyzers": sorted({a for f in grp for a in (f.merged_analyzers or [f.analyzer])}),
+                "analyzers": sorted(
+                    {a for f in grp for a in (f.merged_analyzers or [f.analyzer])}
+                ),
                 "avg_risk_score": round(sum(f.risk_score for f in grp) / len(grp), 3),
                 "finding_fingerprints": [f.fingerprint for f in grp],
             }

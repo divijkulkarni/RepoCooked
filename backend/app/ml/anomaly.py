@@ -62,11 +62,23 @@ def detect_metric_anomalies(
         contamination=min(0.4, max(0.05, contamination)),
         random_state=42,
     )
-    preds = clf.fit_predict(matrix)
+    clf.fit(matrix)
     scores = clf.decision_function(matrix)
+    # IsolationForest.predict marks strictly negative decisions as outliers.
+    preds = np.where(scores < 0, -1, 1)
 
     anomalies: list[dict[str, Any]] = []
-    for fm, pred, score in zip(file_metrics, preds, scores):
+    centers = np.median(matrix, axis=0)
+    scales = np.maximum(np.std(matrix, axis=0), 1e-9)
+    labels = (
+        "non-empty lines",
+        "functions",
+        "imports",
+        "complexity",
+        "comment ratio",
+        "finding density",
+    )
+    for fm, pred, score, row in zip(file_metrics, preds, scores, matrix, strict=True):
         if int(pred) == -1:
             anomalies.append(
                 {
@@ -75,7 +87,13 @@ def detect_metric_anomalies(
                     "loc": fm.get("non_empty_loc", 0),
                     "complexity_proxy": fm.get("complexity_proxy", 1),
                     "finding_count": int(findings_per_file.get(fm["file_path"], 0)),
-                    "note": "Statistical metric outlier within this repository; review manually.",
+                    "note": "Largest deviations from the repository median: "
+                    + ", ".join(
+                        f"{labels[i]} {row[i]:.3g} vs {centers[i]:.3g}"
+                        for i in np.argsort(-np.abs((row - centers) / scales))[:2]
+                        if row[i] != centers[i]
+                    )
+                    + ". Review manually.",
                 }
             )
     anomalies.sort(key=lambda x: -x["anomaly_score"])

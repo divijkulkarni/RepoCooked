@@ -28,9 +28,9 @@ _RUFF_CWE_HINTS: dict[str, tuple[str, str]] = {
 }
 
 
-def parse_ruff_json(raw_json: str, repo_root: Path) -> list[NormalizedFinding]:
+def parse_ruff_json(raw_json: str | list, repo_root: Path) -> list[NormalizedFinding]:
     """Parse Ruff JSON output into canonical NormalizedFinding records."""
-    items = json.loads(raw_json)
+    items = json.loads(raw_json) if isinstance(raw_json, str) else raw_json
     if not isinstance(items, list):
         return []
 
@@ -49,7 +49,9 @@ def parse_ruff_json(raw_json: str, repo_root: Path) -> list[NormalizedFinding]:
         fix_msg = str(fix.get("message") or "").strip() if isinstance(fix, dict) else ""
 
         is_security = code.startswith("S")
-        cwe_id, default_sev = _RUFF_CWE_HINTS.get(code, (None, "medium" if is_security else "low"))
+        cwe_id, default_sev = _RUFF_CWE_HINTS.get(
+            code, (None, "medium" if is_security else "low")
+        )
         is_secret = code in {"S105", "S106", "S107"}
 
         remediation = fix_msg or (
@@ -66,10 +68,14 @@ def parse_ruff_json(raw_json: str, repo_root: Path) -> list[NormalizedFinding]:
             severity=default_sev,
             confidence="high" if code.startswith(("F", "E9")) else "medium",
             analyzer="ruff",
-            evidence=message if not is_secret else f"Hardcoded secret pattern flagged by Ruff {code} (redacted).",
+            evidence=message
+            if not is_secret
+            else f"Hardcoded secret pattern flagged by Ruff {code} (redacted).",
             cwe_id=cwe_id,
             remediation=remediation,
-            category="secret" if is_secret else ("security" if is_security else "quality"),
+            category="secret"
+            if is_secret
+            else ("security" if is_security else "quality"),
             is_secret=is_secret,
         ).finalize()
         findings.append(finding)
@@ -121,6 +127,8 @@ class RuffAdapter(AnalyzerAdapter):
             "S,B,F,E9",
             "--exit-zero",
             "--no-cache",
+            "--isolated",
+            "--no-respect-gitignore",
             "--exclude",
             ".git,node_modules,venv,.venv,__pycache__,dist,build",
         ]
@@ -156,9 +164,9 @@ class RuffAdapter(AnalyzerAdapter):
                 raise ValueError(f"Unexpected exit status {outcome.returncode}")
             payload = json.loads(outcome.stdout)
             if not isinstance(payload, list):
-                raise ValueError("Incomplete analyzer output or reported scan errors")
-            findings = parse_ruff_json(outcome.stdout, repo_path)
-        except (json.JSONDecodeError, ValueError) as exc:
+                raise TypeError("Incomplete analyzer output or reported scan errors")
+            findings = parse_ruff_json(payload, repo_path)
+        except (json.JSONDecodeError, ValueError, TypeError) as exc:
             return AnalyzerResult(
                 name=self.name,
                 display_name=self.display_name,

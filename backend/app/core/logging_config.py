@@ -2,7 +2,24 @@
 
 from __future__ import annotations
 
+import json
 import logging
+
+
+class EventFormatter(logging.Formatter):
+    def format(self, record):
+        return json.dumps(
+            dict(
+                timestamp=self.formatTime(record),
+                level=record.levelname,
+                logger=record.name,
+                message=record.getMessage(),
+                **getattr(record, "fields", {}),
+            ),
+            default=str,
+        )
+
+
 import sys
 
 from app.core.config import get_settings
@@ -28,11 +45,9 @@ def configure_logging() -> None:
     ]
     redactor = SecretRedactingFilter(extra_secrets=extra_secrets)
 
-    handler = logging.StreamHandler(sys.stdout)
+    handler = logging.StreamHandler(sys.stderr)
     handler.setLevel(level)
-    handler.setFormatter(
-        logging.Formatter("%(asctime)s | %(levelname)-7s | %(name)s | %(message)s")
-    )
+    handler.setFormatter(EventFormatter())
     handler.addFilter(redactor)
 
     root = logging.getLogger()

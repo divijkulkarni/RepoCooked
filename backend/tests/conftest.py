@@ -1,4 +1,5 @@
 """Keep the test suite away from developer data and provider credentials."""
+
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -13,5 +14,6 @@ for key in ("GROQ_API_KEY", "GITHUB_TOKEN", "GEMINI_API_KEY", "OPENAI_API_KEY"):
 
 def pytest_sessionfinish(session, exitstatus):
     from app.core.database import engine
+
     engine.dispose()
     _db_root.cleanup()

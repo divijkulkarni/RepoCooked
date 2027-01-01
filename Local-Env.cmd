@@ -1,0 +1,20 @@
+@echo off
+rem RepoCooked only. Call from a project shell or under setlocal.
+set "REPOCOOKED_ROOT=%~dp0"
+set "RC_LOCAL=%~dp0.local"
+for %%F in (tmp cache\pip cache\npm cache\uv cache\xdg cache\ruff cache\joblib benchmarks patches logs verification) do if not exist "%RC_LOCAL%\%%F" mkdir "%RC_LOCAL%\%%F"
+set "TEMP=%RC_LOCAL%\tmp"
+set "TMP=%TEMP%"
+set "TMPDIR=%TEMP%"
+set "PIP_CACHE_DIR=%RC_LOCAL%\cache\pip"
+set "NPM_CONFIG_CACHE=%RC_LOCAL%\cache\npm"
+set "UV_CACHE_DIR=%RC_LOCAL%\cache\uv"
+set "XDG_CACHE_HOME=%RC_LOCAL%\cache\xdg"
+set "RUFF_CACHE_DIR=%RC_LOCAL%\cache\ruff"
+set "JOBLIB_TEMP_FOLDER=%TEMP%"
+set "PYTHONUTF8=1"
+set "PYTHONDONTWRITEBYTECODE=1"
+set "PIP_DISABLE_PIP_VERSION_CHECK=1"
+set "VIRTUAL_ENV=%~dp0.venv"
+set "PATH=%VIRTUAL_ENV%\Scripts;%RC_LOCAL%\tools\gitleaks;%PATH%"
+

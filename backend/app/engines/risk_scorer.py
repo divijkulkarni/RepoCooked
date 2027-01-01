@@ -36,44 +36,153 @@ _CRITICAL_CWES: dict[str, tuple[float, str]] = {
     "CWE-78": (0.95, "OS command injection can lead to remote code execution."),
     "CWE-77": (0.92, "Command injection enables arbitrary command execution."),
     "CWE-89": (0.92, "SQL injection can expose or modify backend databases."),
-    "CWE-502": (0.90, "Unsafe deserialization frequently enables arbitrary code execution."),
-    "CWE-94": (0.92, "Code injection / dynamic eval can lead to arbitrary code execution."),
+    "CWE-502": (
+        0.90,
+        "Unsafe deserialization frequently enables arbitrary code execution.",
+    ),
+    "CWE-94": (
+        0.92,
+        "Code injection / dynamic eval can lead to arbitrary code execution.",
+    ),
     "CWE-95": (0.90, "Dynamic evaluation of untrusted input risks code execution."),
-    "CWE-798": (0.88, "Hardcoded credentials or exposed secrets permit unauthorized access."),
+    "CWE-798": (
+        0.88,
+        "Hardcoded credentials or exposed secrets permit unauthorized access.",
+    ),
     "CWE-918": (0.82, "SSRF can reach internal services or cloud metadata endpoints."),
     "CWE-22": (0.80, "Path traversal can disclose or overwrite arbitrary files."),
-    "CWE-79": (0.76, "Cross-site scripting enables session theft or arbitrary browser actions."),
+    "CWE-79": (
+        0.76,
+        "Cross-site scripting enables session theft or arbitrary browser actions.",
+    ),
     "CWE-611": (0.82, "XXE injection can read local files or trigger SSRF."),
-    "CWE-327": (0.60, "Weak cryptographic primitives weaken confidentiality/integrity."),
-    "CWE-328": (0.58, "Weak hash algorithms are vulnerable to collisions or fast brute force."),
-    "CWE-295": (0.70, "Disabled TLS certificate validation allows man-in-the-middle attacks."),
+    "CWE-327": (
+        0.60,
+        "Weak cryptographic primitives weaken confidentiality/integrity.",
+    ),
+    "CWE-328": (
+        0.58,
+        "Weak hash algorithms are vulnerable to collisions or fast brute force.",
+    ),
+    "CWE-295": (
+        0.70,
+        "Disabled TLS certificate validation allows man-in-the-middle attacks.",
+    ),
     "CWE-601": (0.65, "Open redirects facilitate phishing and token leakage."),
-    "CWE-377": (0.55, "Insecure temporary files can suffer symlink or race conditions."),
+    "CWE-377": (
+        0.55,
+        "Insecure temporary files can suffer symlink or race conditions.",
+    ),
 }
 
 _HIGH_EXPLOIT_KEYWORDS: list[tuple[tuple[str, ...], float, str]] = [
-    (("command injection", "subprocess", "shell=true", "child_process", "os.system", "popen"), 0.92, "Command execution primitive detected."),
-    (("sql injection", "sqli", "raw sql", "formatted sql", "string concat"), 0.90, "Query construction pattern associated with SQL injection."),
-    (("deserializ", "pickle", "yaml.load", "unserialize"), 0.88, "Unsafe deserialization sink detected."),
-    (("eval(", "exec(", "code injection", "vm.run", "new function"), 0.88, "Dynamic code execution sink detected."),
-    (("secret", "api key", "private key", "token", "password", "credential", "aws", "github_pat"), 0.85, "Potential credential or secret exposure."),
-    (("xss", "innerhtml", "dangerouslysetinnerhtml", "document.write"), 0.75, "Potential DOM/reflected XSS sink detected."),
-    (("path traversal", "directory traversal", "zip slip"), 0.80, "Unvalidated file path manipulation pattern."),
+    (
+        (
+            "command injection",
+            "subprocess",
+            "shell=true",
+            "child_process",
+            "os.system",
+            "popen",
+        ),
+        0.92,
+        "Command execution primitive detected.",
+    ),
+    (
+        ("sql injection", "sqli", "raw sql", "formatted sql", "string concat"),
+        0.90,
+        "Query construction pattern associated with SQL injection.",
+    ),
+    (
+        ("deserializ", "pickle", "yaml.load", "unserialize"),
+        0.88,
+        "Unsafe deserialization sink detected.",
+    ),
+    (
+        ("eval(", "exec(", "code injection", "vm.run", "new function"),
+        0.88,
+        "Dynamic code execution sink detected.",
+    ),
+    (
+        (
+            "secret",
+            "api key",
+            "private key",
+            "token",
+            "password",
+            "credential",
+            "aws",
+            "github_pat",
+        ),
+        0.85,
+        "Potential credential or secret exposure.",
+    ),
+    (
+        ("xss", "innerhtml", "dangerouslysetinnerhtml", "document.write"),
+        0.75,
+        "Potential DOM/reflected XSS sink detected.",
+    ),
+    (
+        ("path traversal", "directory traversal", "zip slip"),
+        0.80,
+        "Unvalidated file path manipulation pattern.",
+    ),
     (("ssrf", "server-side request forgery"), 0.82, "Outbound request forgery vector."),
-    (("tls", "ssl", "verify=false", "rejectunauthorized"), 0.68, "Certificate validation bypass."),
-    (("md5", "sha1", "weak hash", "weak crypto"), 0.55, "Deprecated cryptographic algorithm."),
-    (("cve-", "ghsa-", "pysec-", "vulnerable dependency"), 0.72, "Known advisory affecting declared dependency."),
+    (
+        ("tls", "ssl", "verify=false", "rejectunauthorized"),
+        0.68,
+        "Certificate validation bypass.",
+    ),
+    (
+        ("md5", "sha1", "weak hash", "weak crypto"),
+        0.55,
+        "Deprecated cryptographic algorithm.",
+    ),
+    (
+        ("cve-", "ghsa-", "pysec-", "vulnerable dependency"),
+        0.72,
+        "Known advisory affecting declared dependency.",
+    ),
 ]
 
 _HIGH_EXPOSURE_PATH_TOKENS = (
-    "api/", "routes/", "route", "controller", "handler", "endpoint", "views.py",
-    "server.", "app.py", "main.py", "index.js", "index.ts", "auth", "login",
-    "upload", "webhook", "public/", "middleware", "config", ".env", "settings",
+    "api/",
+    "routes/",
+    "route",
+    "controller",
+    "handler",
+    "endpoint",
+    "views.py",
+    "server.",
+    "app.py",
+    "main.py",
+    "index.js",
+    "index.ts",
+    "auth",
+    "login",
+    "upload",
+    "webhook",
+    "public/",
+    "middleware",
+    "config",
+    ".env",
+    "settings",
 )
 
 _LOW_EXPOSURE_PATH_TOKENS = (
-    "test/", "tests/", "__tests__", "_test.", "test_", ".spec.", "mock",
-    "fixture", "example", "demo", "docs/", "benchmark", "migrations/",
+    "test/",
+    "tests/",
+    "__tests__",
+    "_test.",
+    "test_",
+    ".spec.",
+    "mock",
+    "fixture",
+    "example",
+    "demo",
+    "docs/",
+    "benchmark",
+    "migrations/",
 )
 
 
@@ -86,7 +195,16 @@ def estimate_exploitability(
 ) -> tuple[float, str]:
     """Estimate exploitability indicator E in [0.0, 1.0]."""
     if is_secret:
-        return 0.88, "Exposed secret/credential pattern directly increases unauthorized access risk."
+        return (
+            0.88,
+            "Exposed secret/credential pattern directly increases unauthorized access risk.",
+        )
+
+    if category == "supply-chain":
+        return (
+            0.20,
+            "Mutable build input requires review. No compromised artifact was established.",
+        )
 
     if cwe_id:
         normalized_cwe = cwe_id.upper().split(":")[0].strip()
@@ -99,13 +217,21 @@ def estimate_exploitability(
             return score, reason
 
     if category == "dependency":
-        return 0.70, "Declared dependency advisory; reachability must be confirmed manually."
+        return (
+            0.70,
+            "Declared dependency advisory; reachability must be confirmed manually.",
+        )
     if category == "quality":
         return 0.25, "Code-quality issue with limited direct exploitability."
-    return 0.48, "General security weakness; exploitability depends on runtime reachability."
+    return (
+        0.48,
+        "General security weakness; exploitability depends on runtime reachability.",
+    )
 
 
-def estimate_contextual_exposure(file_path: str, is_secret: bool = False) -> tuple[float, str]:
+def estimate_contextual_exposure(
+    file_path: str, is_secret: bool = False
+) -> tuple[float, str]:
     """Estimate contextual exposure X in [0.0, 1.0] from repository path semantics."""
     normalized = f"/{file_path.replace('\\', '/').lower()}"
 
@@ -114,8 +240,12 @@ def estimate_contextual_exposure(file_path: str, is_secret: bool = False) -> tup
         reason = "Located in test, example, migration, or documentation path (lower runtime exposure)."
     elif any(tok in normalized for tok in _HIGH_EXPOSURE_PATH_TOKENS):
         base = 0.90
-        reason = "Located in an API, auth, handler, server entry, or configuration path."
-    elif normalized.endswith(("requirements.txt", "package-lock.json", "package.json", "pyproject.toml")):
+        reason = (
+            "Located in an API, auth, handler, server entry, or configuration path."
+        )
+    elif normalized.endswith(
+        ("requirements.txt", "package-lock.json", "package.json", "pyproject.toml")
+    ):
         base = 0.75
         reason = "Dependency manifest affects the runtime supply chain."
     else:
@@ -124,7 +254,9 @@ def estimate_contextual_exposure(file_path: str, is_secret: bool = False) -> tup
 
     if is_secret and base < 0.75:
         base = 0.75
-        reason = "Secrets committed anywhere in repository history carry elevated exposure."
+        reason = (
+            "Secrets committed anywhere in repository history carry elevated exposure."
+        )
     return base, reason
 
 
@@ -155,7 +287,9 @@ def compute_risk_score(
 
     s_val = SEVERITY_VALUES.get(sev_key, 0.5)
     c_val = CONFIDENCE_VALUES.get(conf_key, 0.65)
-    e_val, e_reason = estimate_exploitability(cwe_id, title, description, category, is_secret=is_secret)
+    e_val, e_reason = estimate_exploitability(
+        cwe_id, title, description, category, is_secret=is_secret
+    )
     x_val, x_reason = estimate_contextual_exposure(file_path, is_secret=is_secret)
 
     raw_score = (0.4 * s_val) + (0.3 * c_val) + (0.2 * e_val) + (0.1 * x_val)
@@ -163,6 +297,12 @@ def compute_risk_score(
     mapped = map_score_to_severity(clamped)
 
     factors = {
+        "contributions": {
+            "severity": round(0.4 * s_val, 4),
+            "confidence": round(0.3 * c_val, 4),
+            "exploitability": round(0.2 * e_val, 4),
+            "exposure": round(0.1 * x_val, 4),
+        },
         "formula": "0.4*S + 0.3*C + 0.2*E + 0.1*X",
         "scoring_method": "heuristic",
         "is_ml_prediction": False,
@@ -178,7 +318,9 @@ def compute_risk_score(
     return clamped, factors
 
 
-def compute_overall_scan_risk(finding_scores: list[float]) -> tuple[float, SeverityLevel]:
+def compute_overall_scan_risk(
+    finding_scores: list[float],
+) -> tuple[float, SeverityLevel]:
     """Aggregate individual finding heuristic risk scores into a scan-level score [0, 1].
 
     Blends peak finding risk (60%) with mean of top 5 findings (40%) so a single

@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
-from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
+
+from alembic import op
 
 revision: str = "0001_initial"
 down_revision: str | None = None
 branch_labels: tuple[str, ...] | None = None
 depends_on: str | None = None
 
-jsonb_type = sa.JSON().with_variant(postgresql.JSONB(astext_type=sa.Text()), "postgresql")
+jsonb_type = sa.JSON().with_variant(
+    postgresql.JSONB(astext_type=sa.Text()), "postgresql"
+)
 
 
 def upgrade() -> None:
@@ -56,7 +59,9 @@ def upgrade() -> None:
         sa.Column("intelligence_summary", jsonb_type, nullable=False),
         sa.Column("ml_summary", jsonb_type, nullable=False),
         sa.Column("error_message", sa.Text(), nullable=True),
-        sa.ForeignKeyConstraint(["repository_id"], ["repositories.id"], ondelete="CASCADE"),
+        sa.ForeignKeyConstraint(
+            ["repository_id"], ["repositories.id"], ondelete="CASCADE"
+        ),
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index("ix_scans_repository_id", "scans", ["repository_id"], unique=False)
@@ -97,9 +102,15 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index("ix_findings_scan_id", "findings", ["scan_id"], unique=False)
-    op.create_index("ix_findings_fingerprint", "findings", ["fingerprint"], unique=False)
-    op.create_index("ix_findings_scan_severity", "findings", ["scan_id", "severity"], unique=False)
-    op.create_index("ix_findings_scan_analyzer", "findings", ["scan_id", "analyzer"], unique=False)
+    op.create_index(
+        "ix_findings_fingerprint", "findings", ["fingerprint"], unique=False
+    )
+    op.create_index(
+        "ix_findings_scan_severity", "findings", ["scan_id", "severity"], unique=False
+    )
+    op.create_index(
+        "ix_findings_scan_analyzer", "findings", ["scan_id", "analyzer"], unique=False
+    )
 
 
 def downgrade() -> None:

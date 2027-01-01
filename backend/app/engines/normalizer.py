@@ -42,11 +42,14 @@ def normalize_relative_path(raw_path: str, repo_root: str) -> str:
         cleaned = cleaned[len(root_clean) + 1 :]
     elif root_clean and cleaned.lower() == root_clean.lower():
         cleaned = "."
-    cleaned = cleaned.lstrip("./") if cleaned.startswith("./") else cleaned
+    while cleaned.startswith("./"):
+        cleaned = cleaned[2:]
     return cleaned or "unknown"
 
 
-def compute_finding_fingerprint(rule_id: str, file_path: str, start_line: int, title: str) -> str:
+def compute_finding_fingerprint(
+    rule_id: str, file_path: str, start_line: int, title: str
+) -> str:
     """Compute a deterministic fingerprint for deduplication across scans/analyzers."""
     basis = f"{rule_id.lower().strip()}|{file_path.lower().strip()}|{max(1, int(start_line))}|{title.lower().strip()}"
     return hashlib.sha256(basis.encode("utf-8")).hexdigest()[:32]
@@ -94,6 +97,14 @@ class NormalizedFinding:
             self.code_snippet = self.code_snippet.replace(raw_secret_to_mask, masked)
             self.description = self.description.replace(raw_secret_to_mask, masked)
 
+        if self.is_secret:
+            self.title = f"Potential exposed credential ({self.rule_id})"
+            self.description = "Review the credential match locally. The original analyzer message was withheld."
+            self.evidence = "[REDACTED] Credential match"
+            self.code_snippet = ""
+            self.remediation = "Revoke or rotate the credential, check its access history and use a secret store."
+        self.remediation = redact_secrets(self.remediation)[:2500]
+        self.rule_id = redact_secrets(self.rule_id)[:200]
         self.evidence = redact_secrets(self.evidence)[:2000]
         self.code_snippet = redact_secrets(self.code_snippet)[:4000]
         self.description = redact_secrets(self.description)[:2500]

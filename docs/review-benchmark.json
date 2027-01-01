@@ -1,0 +1,236 @@
+{
+  "suite": "python-policy-v1",
+  "generated": "2026-12-23T07:37:33.879714+00:00",
+  "rows": [
+    {
+      "tool": "bandit",
+      "status": "completed",
+      "seconds": 0.523,
+      "version": "1.9.4",
+      "tp": 8,
+      "fp": 0,
+      "tn": 8,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "fpr": 0.0,
+      "f1": 1.0,
+      "cases": [
+        {
+          "file": "evaluation_0.py",
+          "rule": "B307",
+          "expected": true,
+          "detected": true
+        },
+        {
+          "file": "evaluation_1.py",
+          "rule": "B307",
+          "expected": true,
+          "detected": true
+        },
+        {
+          "file": "evaluation_2.py",
+          "rule": "B307",
+          "expected": false,
+          "detected": false
+        },
+        {
+          "file": "evaluation_3.py",
+          "rule": "B307",
+          "expected": false,
+          "detected": false
+        },
+        {
+          "file": "tls_0.py",
+          "rule": "B501",
+          "expected": true,
+          "detected": true
+        },
+        {
+          "file": "tls_1.py",
+          "rule": "B501",
+          "expected": true,
+          "detected": true
+        },
+        {
+          "file": "tls_2.py",
+          "rule": "B501",
+          "expected": false,
+          "detected": false
+        },
+        {
+          "file": "tls_3.py",
+          "rule": "B501",
+          "expected": false,
+          "detected": false
+        },
+        {
+          "file": "validation_0.py",
+          "rule": "B101",
+          "expected": true,
+          "detected": true
+        },
+        {
+          "file": "validation_1.py",
+          "rule": "B101",
+          "expected": true,
+          "detected": true
+        },
+        {
+          "file": "validation_2.py",
+          "rule": "B101",
+          "expected": false,
+          "detected": false
+        },
+        {
+          "file": "validation_3.py",
+          "rule": "B101",
+          "expected": false,
+          "detected": false
+        },
+        {
+          "file": "shell_0.py",
+          "rule": "B605",
+          "expected": true,
+          "detected": true
+        },
+        {
+          "file": "shell_1.py",
+          "rule": "B605",
+          "expected": true,
+          "detected": true
+        },
+        {
+          "file": "shell_2.py",
+          "rule": "B605",
+          "expected": false,
+          "detected": false
+        },
+        {
+          "file": "shell_3.py",
+          "rule": "B605",
+          "expected": false,
+          "detected": false
+        }
+      ]
+    },
+    {
+      "tool": "ruff",
+      "status": "completed",
+      "seconds": 0.119,
+      "version": "0.17.8",
+      "tp": 8,
+      "fp": 0,
+      "tn": 8,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "fpr": 0.0,
+      "f1": 1.0,
+      "cases": [
+        {
+          "file": "evaluation_0.py",
+          "rule": "S307",
+          "expected": true,
+          "detected": true
+        },
+        {
+          "file": "evaluation_1.py",
+          "rule": "S307",
+          "expected": true,
+          "detected": true
+        },
+        {
+          "file": "evaluation_2.py",
+          "rule": "S307",
+          "expected": false,
+          "detected": false
+        },
+        {
+          "file": "evaluation_3.py",
+          "rule": "S307",
+          "expected": false,
+          "detected": false
+        },
+        {
+          "file": "tls_0.py",
+          "rule": "S501",
+          "expected": true,
+          "detected": true
+        },
+        {
+          "file": "tls_1.py",
+          "rule": "S501",
+          "expected": true,
+          "detected": true
+        },
+        {
+          "file": "tls_2.py",
+          "rule": "S501",
+          "expected": false,
+          "detected": false
+        },
+        {
+          "file": "tls_3.py",
+          "rule": "S501",
+          "expected": false,
+          "detected": false
+        },
+        {
+          "file": "validation_0.py",
+          "rule": "S101",
+          "expected": true,
+          "detected": true
+        },
+        {
+          "file": "validation_1.py",
+          "rule": "S101",
+          "expected": true,
+          "detected": true
+        },
+        {
+          "file": "validation_2.py",
+          "rule": "S101",
+          "expected": false,
+          "detected": false
+        },
+        {
+          "file": "validation_3.py",
+          "rule": "S101",
+          "expected": false,
+          "detected": false
+        },
+        {
+          "file": "shell_0.py",
+          "rule": "S605",
+          "expected": true,
+          "detected": true
+        },
+        {
+          "file": "shell_1.py",
+          "rule": "S605",
+          "expected": true,
+          "detected": true
+        },
+        {
+          "file": "shell_2.py",
+          "rule": "S605",
+          "expected": false,
+          "detected": false
+        },
+        {
+          "file": "shell_3.py",
+          "rule": "S605",
+          "expected": false,
+          "detected": false
+        }
+      ]
+    },
+    {
+      "tool": "semgrep",
+      "status": "unavailable",
+      "seconds": 0.002,
+      "version": null
+    }
+  ]
+}

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import re
 import shutil
+import site
 import sys
 import sysconfig
-import site
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -28,7 +28,11 @@ def resolve_cli_executable(binary_name: str) -> str | None:
         if candidate.is_file():
             return str(candidate)
     # User installations on Windows put command shims outside the interpreter folder.
-    if sys.platform == "win32" and site.ENABLE_USER_SITE and binary_name in {"ruff", "bandit", "pip-audit"}:
+    if (
+        sys.platform == "win32"
+        and site.ENABLE_USER_SITE
+        and binary_name in {"ruff", "bandit", "pip-audit"}
+    ):
         directory = Path(sysconfig.get_path("scripts", scheme="nt_user"))
         shim = directory / f"{binary_name}.exe"
         if shim.is_file():
@@ -93,7 +97,15 @@ class AnalyzerAdapter(ABC):
         tool = re.escape(self.binary_name)
         for line in raw.splitlines():
             label = line.strip().replace("\\", "/").rsplit("/", 1)[-1]
-            match = re.fullmatch(r"(?:" + tool + r"(?:\.exe)?|__main__\.py)(?:,?\s+version)?\s+" + version + r"(?:\s+\(.*\))?", label, re.I)
+            match = re.fullmatch(
+                r"(?:"
+                + tool
+                + r"(?:\.exe)?|__main__\.py)(?:,?\s+version)?\s+"
+                + version
+                + r"(?:\s+\(.*\))?",
+                label,
+                re.IGNORECASE,
+            )
             if match:
                 return match.group(1)
             match = re.fullmatch(version, line.strip())

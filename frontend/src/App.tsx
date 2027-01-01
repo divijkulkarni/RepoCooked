@@ -1,6 +1,7 @@
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
+const QuantumPage = React.lazy(() => import("./quantum/Workspace"));
 const LandingPage = React.lazy(() => import("./pages/LandingPage").then(m => ({default: m.LandingPage})));
 const DashboardPage = React.lazy(() => import("./pages/DashboardPage").then(m => ({default: m.DashboardPage})));
 const ScannerPage = React.lazy(() => import("./pages/ScannerPage").then(m => ({default: m.ScannerPage})));
@@ -81,6 +82,7 @@ export default function App() {
             </AppShell>
           }
         />
+        <Route path="/quantum/:section?" element={<AppShell><QuantumPage /></AppShell>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       </React.Suspense>

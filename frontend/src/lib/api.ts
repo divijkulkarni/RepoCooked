@@ -8,14 +8,14 @@ import type {
   SettingsStatus,
 } from "../types/api";
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+export const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
-      ...(init?.headers || {}),
+      ...init?.headers,
     },
   });
   if (res.status === 401 && !API_BASE) {
@@ -45,7 +45,13 @@ export const api = {
   getSamples: () => request<SampleRepo[]>("/api/samples"),
   listScans: (limit = 25) => request<ScanSummary[]>(`/api/scans?limit=${limit}`),
   getScan: (scanId: string) => request<ScanDetail>(`/api/scans/${encodeURIComponent(scanId)}`),
+  cancelScan: (id: string) => request<{status:string}>(`/api/scans/${encodeURIComponent(id)}/cancel`, { method: "POST" }),
   createScan: (payload: {
+    profile?: string;
+    scan_mode?: string;
+    check_lock_advisories?: boolean;
+    github_app?: boolean;
+    pull_request?: number;
     url?: string;
     sample_name?: string;
     branch?: string;
@@ -69,9 +75,13 @@ export const api = {
     return request<FindingListResponse>(`/api/findings/${encodeURIComponent(scanId)}${query}`);
   },
   getFinding: (findingId: string) => request<Finding>(`/api/finding/${encodeURIComponent(findingId)}`),
+  feedback: (id: string, label: "actionable" | "false_positive" | "clear" | "suppress", reason?: string) =>
+    request<Finding>(`/api/finding/${encodeURIComponent(id)}/feedback?label=${label}`, {method: "POST", body: reason ? JSON.stringify({reason}) : undefined}),
+  comment: (id: string) =>
+    request<{url: string}>(`/api/finding/${encodeURIComponent(id)}/comment`, {method: "POST"}),
   explainFinding: (findingId: string) =>
     request<Finding>(`/api/finding/${encodeURIComponent(findingId)}/explain`, { method: "POST" }),
-  getSettingsStatus: () => request<SettingsStatus>("/api/settings/status"),
-  reportUrl: (scanId: string, format: "json" | "html", download = false) =>
+  getSettingsStatus: (probe=true) => request<SettingsStatus>("/api/settings/status"+(probe?"":"?probe=false")),
+  reportUrl: (scanId: string, format: "json" | "html" | "sarif" | "sbom", download = false) =>
     `${API_BASE}/api/reports/${encodeURIComponent(scanId)}?format=${format}${download ? "&download=true" : ""}`,
 };

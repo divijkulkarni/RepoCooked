@@ -1,147 +1,205 @@
+name: repocooked-production
+x-base: &base
+  init: true
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 96
+  cpus: "${UTILITY_CPUS:-0.5}"
+  mem_limit: ${UTILITY_MEMORY:-128m}
+  tmpfs: ["/tmp:size=32m,nosuid,nodev,noexec"]
+  stop_grace_period: 30s
+  logging:
+    driver: json-file
+    options: {max-size: "8m", max-file: "3"}
+
+x-app: &app
+  <<: *base
+  image: ${RC_API_IMAGE:-repocooked-production-api:local}
+  pull_policy: never
+  build: {context: ., dockerfile: backend/Dockerfile}
+  entrypoint: [python, -m, app.container_start]
+  user: "1000:1000"
+  mem_limit: ${API_MEMORY:-768m}
+  cpus: "${API_CPUS:-1}"
+  tmpfs: ["/tmp:size=128m,nosuid,nodev,noexec"]
+x-env: &jobs
+  APP_ENV: production
+  ALLOW_LOCAL_SAMPLES: "false"
+  HOME: /tmp
+  ANALYZER_CONCURRENCY: "1"
+  QUEUE_WAIT_SECONDS: "${QUEUE_WAIT_SECONDS:-2700}"
+  SCAN_TOTAL_TIMEOUT_SECONDS: "${SCAN_TOTAL_TIMEOUT_SECONDS:-300}"
+  ANALYZER_TIMEOUT_SECONDS: "${ANALYZER_TIMEOUT_SECONDS:-120}"
+
 services:
   db:
-    image: postgres:16-alpine
-    restart: unless-stopped
+    <<: *base
+    build: {context: docker, dockerfile: Dockerfile.postgres}
+    user: "70:70"
+    mem_limit: ${DB_MEMORY:-384m}
+    cpus: "${DB_CPUS:-1}"
     environment:
       POSTGRES_USER: repocooked
       POSTGRES_DB: repocooked
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+    command: [postgres, -c, password_encryption=scram-sha-256, -c, max_connections=50]
+    secrets: [db_password, app_password]
+    networks: [data]
     volumes:
       - production_db:/var/lib/postgresql/data
+      - ./docker/init-app.sql:/docker-entrypoint-initdb.d/10-app.sql:ro
+    tmpfs: ["/tmp:size=32m,nosuid,nodev,noexec", "/var/run/postgresql:size=8m,uid=70,gid=70,nosuid,nodev,noexec"]
     healthcheck:
-      test: [CMD-SHELL, 'pg_isready -U repocooked -d repocooked']
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U repocooked -d repocooked']
       interval: 5s
-      timeout: 5s
+      timeout: 4s
       retries: 20
+  redis:
+    <<: *base
+    build: {context: docker, dockerfile: Dockerfile.redis}
+    user: "999:1000"
+    networks: [data]
+    mem_limit: ${REDIS_MEMORY:-192m}
+    secrets: [redis_password]
+    tmpfs: ["/data:size=8m,uid=999,gid=1000,noexec,nodev,nosuid"]
+    entrypoint: [sh, -ec]
+    command:
+      - |
+        test -s /run/secrets/redis_password
+        umask 077
+        hash=$$(printf %s "$$(cat /run/secrets/redis_password)" | sha256sum | cut -d' ' -f1)
+        printf 'user default on #%s ~* &* +@all -config -debug -module -shutdown\n' "$$hash" >/data/acl
+        exec redis-server --aclfile /data/acl --save "" --appendonly no --maxmemory 128mb --maxmemory-policy noeviction
+    healthcheck:
+      test: [CMD-SHELL, 'REDISCLI_AUTH="$$(cat /run/secrets/redis_password)" redis-cli ping | grep -qx PONG']
+      interval: 5s
+      timeout: 4s
+      retries: 15
   backend:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
-    restart: unless-stopped
+    <<: *app
+    networks: [api, data, outbound]
+    volumes: ["uploads:/uploads"]
+    secrets: [database_url, redis_password, github_key, session_secret, github_client_secret, groq_api_key]
     depends_on:
-      db:
-        condition: service_healthy
-    command: [sh, -c, "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log --no-proxy-headers"]
+      redis: {condition: service_healthy}
+      db: {condition: service_healthy}
+    command: [sh, -ec, "alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000 --no-access-log"]
     environment:
-      APP_ENV: production
-      DATABASE_URL: ${DATABASE_URL:?required}
-      RC_CADDY: '1'
-      PUBLIC_ORIGIN: https://${PUBLIC_HOST:?required}
-      CORS_ORIGINS: https://${PUBLIC_HOST:?required}
+      <<: *jobs
+      RC_UPLOAD_DIR: /uploads
+      GITHUB_APP_ID: ${GITHUB_APP_ID:?required}
+      GITHUB_APP_KEY_FILE: /run/secrets/github_key
+      PUBLIC_ORIGIN: "${RC_PUBLIC_ORIGIN:-https://${PUBLIC_HOST:?required}}"
+      CORS_ORIGINS: "${RC_PUBLIC_ORIGIN:-https://${PUBLIC_HOST:?required}}"
+      RC_CADDY: "1"
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:?required}
-      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:?required}
-      SESSION_SECRET: ${SESSION_SECRET:?required}
-      ALLOW_LOCAL_SAMPLES: 'false'
       AI_PROVIDER: ${AI_PROVIDER:-deterministic}
-      GROQ_API_KEY: ${GROQ_API_KEY:-}
-      HOME: /tmp
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    tmpfs: ["/tmp:size=512m,nosuid,nodev,noexec"]
-    mem_limit: 1g
-    cpus: 1.0
-    pids_limit: 128
     healthcheck:
-      test: [CMD, python, -c, 'import urllib.request; urllib.request.urlopen("http://localhost:8000/api/health",timeout=5)']
-      interval: 15s
-      timeout: 8s
-      retries: 10
+      test: [CMD, python, -c, 'import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/health",timeout=12)']
+      start_period: 60s
+      interval: 30s
+      timeout: 15s
+      retries: 6
+  publisher:
+    <<: *app
+    networks: [data]
+    secrets: [database_url, redis_password]
+    command: [python, -m, app.worker, publish]
+    mem_limit: ${PUBLISHER_MEMORY:-256m}
+    depends_on:
+      backend: {condition: service_healthy}
+    environment: *jobs
   worker:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
-    command: [python, -m, app.worker]
-    restart: unless-stopped
+    <<: *app
+    profiles: [jobs]
+    restart: "no"
+    networks: [data, downloads]
+    secrets: [database_url, redis_password, groq_api_key]
+    command: [python, -m, celery, -A, "app.worker:queue", worker, --pool=solo, --concurrency=1, --without-gossip, --without-mingle, --without-heartbeat]
     depends_on:
-      backend:
-        condition: service_healthy
+      backend: {condition: service_healthy}
+      runner: {condition: service_healthy}
     environment:
-      APP_ENV: production
-      DATABASE_URL: ${DATABASE_URL:?required}
-      ALLOW_LOCAL_SAMPLES: 'false'
+      <<: *jobs
+      RC_UPLOAD_DIR: /uploads
+      TMPDIR: /snapshots
+      RC_ANALYZER_IPC: "1"
       AI_PROVIDER: ${AI_PROVIDER:-deterministic}
-      GROQ_API_KEY: ${GROQ_API_KEY:-}
-      HOME: /tmp
-    volumes: ["job_ipc:/ipc"]
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    tmpfs: ["/tmp:size=64m,nosuid,nodev,noexec"]
-    mem_limit: 512m
-    cpus: 0.5
-    pids_limit: 64
-  egress:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile.egress
-    command: [python, -m, app.egress]
-    restart: unless-stopped
-    networks: [analysis, outbound]
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    mem_limit: 96m
-    pids_limit: 32
-    healthcheck:
-      test: [CMD, python, -c, 'import socket; socket.create_connection(("127.0.0.1",3128),3).close()']
-      interval: 10s
-      timeout: 5s
-      retries: 10
+    volumes: ["uploads:/uploads", snapshots:/snapshots, "ipc:/ipc:ro"]
+    mem_limit: ${WORKER_MEMORY:-768m}
+    cpus: "${WORKER_CPUS:-1}"
+    stop_grace_period: 330s
   runner:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
-    command: [python, -m, app.sandbox]
-    restart: unless-stopped
+    <<: *app
+    entrypoint: [python, -m, app.engines.runner]
+    command: []
+    networks: [tools]
+    environment: {RC_ADVISORY_RELAY: "1", HOME: /tmp}
     depends_on:
-      worker:
-        condition: service_started
-      egress:
-        condition: service_healthy
-    networks: [analysis]
-    volumes: ["job_ipc:/ipc:ro"]
-    environment:
-      DATABASE_URL: "sqlite:///:memory:"
-      AI_PROVIDER: deterministic
-      ALLOW_LOCAL_SAMPLES: 'false'
-      HOME: /tmp
-      RC_ISOLATED: '1'
-      OPENBLAS_NUM_THREADS: '1'
-      OMP_NUM_THREADS: '1'
-      HTTPS_PROXY: http://egress:3128
-      https_proxy: http://egress:3128
-      HTTP_PROXY: http://egress:3128
-      http_proxy: http://egress:3128
-      NO_PROXY: localhost,127.0.0.1
-      no_proxy: localhost,127.0.0.1
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    tmpfs: ["/tmp:size=768m,nosuid,nodev,noexec"]
-    mem_limit: 1700m
-    cpus: 2.0
-    pids_limit: 128
+      egress: {condition: service_healthy}
+    volumes: ["snapshots:/snapshots:ro", ipc:/ipc]
+    mem_limit: ${RUNNER_MEMORY:-1g}
+    cpus: "${RUNNER_CPUS:-1.5}"
+    tmpfs: ["/tmp:size=256m,nosuid,nodev,noexec"]
+    healthcheck:
+      test: [CMD-SHELL, "test -S /ipc/analyze.sock"]
+      interval: 10s
+      retries: 10
+  egress:
+    <<: *base
+    build: {context: ., dockerfile: backend/Dockerfile.egress}
+    command: [python, -m, app.egress]
+    environment: {RC_ADVISORY_RELAY: "1"}
+    networks: [tools, relay]
+    healthcheck:
+      test: [CMD, python, -c, 'import socket; socket.create_connection(("127.0.0.1",3128),2).close()']
+      interval: 15s
+      retries: 10
   frontend:
-    build:
-      context: frontend
-      dockerfile: Dockerfile.production
-    restart: unless-stopped
+    <<: *base
+    build: {context: frontend, dockerfile: Dockerfile.production}
+    user: "1000:1000"
+    networks: [api, edge]
     environment:
       PUBLIC_HOST: ${PUBLIC_HOST:?required}
-    ports: ['127.0.0.1:80:80','127.0.0.1:443:443']
-    volumes:
-      - caddy_data:/data
-      - caddy_config:/config
+      RC_PUBLIC_ORIGIN: "${RC_PUBLIC_ORIGIN:-https://${PUBLIC_HOST:?required}}"
+    ports: ["${BIND_IP:-127.0.0.1}:${HTTP_PORT:-80}:8080", "${BIND_IP:-127.0.0.1}:${HTTPS_PORT:-443}:8443"]
+    volumes: [caddy_data:/data, caddy_config:/config]
     depends_on:
-      backend:
-        condition: service_healthy
+      backend: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -qO-, http://127.0.0.1:8090/healthz]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+networks:
+  data: {internal: true}
+  api: {internal: true}
+  tools: {internal: true}
+  downloads: {}
+  outbound: {}
+  relay: {}
+  edge: {}
 volumes:
   production_db:
   caddy_data:
   caddy_config:
-  job_ipc:
-networks:
-  analysis:
-    internal: true
-  outbound: {}
+  uploads:
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=128m,uid=1000,gid=1000,mode=0700,nodev,nosuid,noexec"}
+  snapshots:
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=384m,uid=1000,gid=1000,mode=0700,nodev,nosuid,noexec"}
+  ipc:
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=1m,uid=1000,gid=1000,mode=0700,nodev,nosuid,noexec"}
+secrets:
+  github_key:
+    file: ${GITHUB_APP_KEY_PATH:?required}
+  app_password: {file: "${RC_SECRETS_DIR:-./.local/production-secrets}/app_password"}
+  db_password: {file: "${RC_SECRETS_DIR:-./.local/production-secrets}/db_password"}
+  redis_password: {file: "${RC_SECRETS_DIR:-./.local/production-secrets}/redis_password"}
+  database_url: {file: "${RC_SECRETS_DIR:-./.local/production-secrets}/database_url"}
+  session_secret: {file: "${RC_SECRETS_DIR:-./.local/production-secrets}/session_secret"}
+  github_client_secret: {file: "${RC_SECRETS_DIR:-./.local/production-secrets}/github_client_secret"}
+  groq_api_key: {file: "${RC_SECRETS_DIR:-./.local/production-secrets}/groq_api_key"}

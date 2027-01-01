@@ -22,7 +22,14 @@ def build_directory_tree(rel_paths: list[str], max_nodes: int = 250) -> dict[str
             prefix_parts.append(part)
             is_last = idx == len(parts) - 1
             children: list[dict[str, Any]] = current.setdefault("children", [])
-            existing = next((c for c in children if c["name"] == part and c["type"] == ("file" if is_last else "dir")), None)
+            existing = next(
+                (
+                    c
+                    for c in children
+                    if c["name"] == part and c["type"] == ("file" if is_last else "dir")
+                ),
+                None,
+            )
             if existing is not None:
                 current = existing
                 continue

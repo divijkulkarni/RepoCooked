@@ -6,10 +6,16 @@ Does NOT attempt full interprocedural static analysis in the MVP.
 
 from __future__ import annotations
 
+import hashlib
+import importlib
 import logging
-from dataclasses import dataclass, field
+from collections import Counter, OrderedDict
+from dataclasses import dataclass, field, replace
 from pathlib import Path
+from threading import Lock
 from typing import Any
+
+from app.core.security import redact_secrets
 
 logger = logging.getLogger(__name__)
 
@@ -23,33 +29,56 @@ try:
     def _safe_load(key: str, factory) -> None:
         try:
             _TS_LANGUAGES[key] = Language(factory())
-        except Exception as exc:
+        except (
+            ImportError,
+            OSError,
+            AttributeError,
+            TypeError,
+            ValueError,
+            RuntimeError,
+            OverflowError,
+        ) as exc:
             logger.debug("Tree-sitter grammar '%s' unavailable: %s", key, exc)
 
-    import tree_sitter_c
-    import tree_sitter_cpp
-    import tree_sitter_go
-    import tree_sitter_java
-    import tree_sitter_javascript
-    import tree_sitter_php
-    import tree_sitter_python
-    import tree_sitter_typescript
-
-    _safe_load("python", tree_sitter_python.language)
-    _safe_load("javascript", tree_sitter_javascript.language)
-    _safe_load("typescript", tree_sitter_typescript.language_typescript)
-    _safe_load("tsx", tree_sitter_typescript.language_tsx)
-    _safe_load("go", tree_sitter_go.language)
-    _safe_load("java", tree_sitter_java.language)
-    _safe_load("php", tree_sitter_php.language_php)
-    _safe_load("c", tree_sitter_c.language)
-    _safe_load("cpp", tree_sitter_cpp.language)
+    for key in (
+        "python",
+        "javascript",
+        "typescript",
+        "tsx",
+        "go",
+        "java",
+        "php",
+        "c",
+        "cpp",
+        "rust",
+        "ruby",
+    ):
+        module = "typescript" if key == "tsx" else key
+        method = (
+            "language_" + key if key in {"typescript", "tsx", "php"} else "language"
+        )
+        _safe_load(
+            key,
+            lambda module=module, method=method: getattr(
+                importlib.import_module("tree_sitter_" + module), method
+            )(),
+        )
     _TS_AVAILABLE = bool(_TS_LANGUAGES)
-except Exception as exc:
+except (
+    ImportError,
+    OSError,
+    AttributeError,
+    TypeError,
+    ValueError,
+    RuntimeError,
+    OverflowError,
+) as exc:
     logger.warning("Tree-sitter unavailable: %s", exc)
 
 
 _EXT_TO_GRAMMAR: dict[str, str] = {
+    ".rs": "rust",
+    ".rb": "ruby",
     ".py": "python",
     ".pyw": "python",
     ".js": "javascript",
@@ -74,6 +103,9 @@ _EXT_TO_GRAMMAR: dict[str, str] = {
 }
 
 _FUNCTION_TYPES = {
+    "function_item",
+    "method",
+    "singleton_method",
     "function_definition",
     "function_declaration",
     "method_definition",
@@ -84,6 +116,10 @@ _FUNCTION_TYPES = {
 }
 
 _CLASS_TYPES = {
+    "class",
+    "module",
+    "struct_item",
+    "enum_item",
     "class_definition",
     "class_declaration",
     "interface_declaration",
@@ -92,6 +128,7 @@ _CLASS_TYPES = {
 }
 
 _IMPORT_TYPES = {
+    "use_declaration",
     "import_statement",
     "import_from_statement",
     "import_declaration",
@@ -161,7 +198,9 @@ class FileIntelligence:
 
 
 def _node_text(node, source_bytes: bytes) -> str:
-    return source_bytes[node.start_byte : node.end_byte].decode("utf-8", errors="ignore")
+    return source_bytes[node.start_byte : node.end_byte].decode(
+        "utf-8", errors="ignore"
+    )
 
 
 def _extract_symbol_name(node, source_bytes: bytes) -> str:
@@ -184,7 +223,14 @@ def _extract_call_name(node, source_bytes: bytes) -> str:
     return raw[:100]
 
 
-def parse_file_intelligence(abs_path: Path, rel_path: str) -> FileIntelligence | None:
+# Immutable-by-convention syntax metadata only. Never cache source bytes or analyzer results.
+_cache = OrderedDict()
+_cache_lock = Lock()
+
+
+def parse_file_intelligence(
+    abs_path: Path, rel_path: str, stats=None
+) -> FileIntelligence | None:
     """Parse a single source file using Tree-sitter (or minimal line metrics fallback)."""
     ext = abs_path.suffix.lower()
     grammar_key = _EXT_TO_GRAMMAR.get(ext)
@@ -195,10 +241,33 @@ def parse_file_intelligence(abs_path: Path, rel_path: str) -> FileIntelligence |
         source_bytes = abs_path.read_bytes()
     except OSError:
         return None
+    if stats is None:
+        return _parse(source_bytes, grammar_key, rel_path)
+    key = (grammar_key, hashlib.sha256(source_bytes).digest())
+    with _cache_lock:
+        if key in _cache:
+            _cache.move_to_end(key)
+            stats["reused"] += 1
+            return replace(_cache[key], file_path=rel_path)
+    info = _parse(source_bytes, grammar_key, rel_path)
+    if (
+        len(info.functions) + len(info.classes) + len(info.calls) + len(info.imports)
+        <= 100
+    ):
+        with _cache_lock:
+            _cache[key] = replace(info, file_path="")
+            if len(_cache) > 512:
+                _cache.popitem(last=False)
+    return info
+
+
+def _parse(source_bytes, grammar_key, rel_path):
     text = source_bytes.decode("utf-8", errors="ignore")
     lines = text.splitlines()
     non_empty = sum(1 for ln in lines if ln.strip())
-    comment_lines = sum(1 for ln in lines if ln.strip().startswith(("#", "//", "/*", "*")))
+    comment_lines = sum(
+        1 for ln in lines if ln.strip().startswith(("#", "//", "/*", "*"))
+    )
 
     lang_label = "typescript" if grammar_key == "tsx" else grammar_key
     info = FileIntelligence(
@@ -217,7 +286,15 @@ def parse_file_intelligence(abs_path: Path, rel_path: str) -> FileIntelligence |
         parser = Parser(_TS_LANGUAGES[grammar_key])
         tree = parser.parse(source_bytes)
         info.parser_used = f"tree-sitter:{grammar_key}"
-    except Exception as exc:
+    except (
+        ImportError,
+        OSError,
+        AttributeError,
+        TypeError,
+        ValueError,
+        RuntimeError,
+        OverflowError,
+    ) as exc:
         logger.debug("Tree-sitter parse failed for %s: %s", rel_path, exc)
         return info
 
@@ -256,11 +333,13 @@ def parse_file_intelligence(abs_path: Path, rel_path: str) -> FileIntelligence |
         elif ntype in _IMPORT_TYPES:
             imp_text = " ".join(_node_text(node, source_bytes).split())[:140]
             if imp_text and len(info.imports) < 60:
-                info.imports.append(imp_text)
+                info.imports.append(redact_secrets(imp_text))
         elif ntype in _CALL_TYPES and len(info.calls) < 120:
             callee = _extract_call_name(node, source_bytes)
             if callee:
-                info.calls.append({"name": callee, "line": node.start_point[0] + 1})
+                info.calls.append(
+                    {"name": redact_secrets(callee), "line": node.start_point[0] + 1}
+                )
 
         if node.children:
             stack.extend(reversed(node.children))
@@ -272,6 +351,7 @@ def analyze_repository_intelligence(
     repo_root: Path,
     rel_paths: list[str],
     max_parsed_files: int = 250,
+    incremental: bool = False,
 ) -> tuple[dict[str, FileIntelligence], dict[str, Any]]:
     """Parse repository source files and aggregate structural/call-relationship summary."""
     file_intel: dict[str, FileIntelligence] = {}
@@ -282,15 +362,17 @@ def analyze_repository_intelligence(
     total_classes = 0
     total_imports = 0
     call_edges: list[dict[str, Any]] = []
-    symbol_index: dict[str, str] = {}
+    symbol_index = {}
+    edges = Counter()
+    stats = {"reused": 0}
 
     for rel in rel_paths:
         if parsed_count >= max_parsed_files:
             break
         abs_path = repo_root / rel
-        if not abs_path.is_file():
+        if abs_path.suffix.lower() not in _EXT_TO_GRAMMAR:
             continue
-        parsed = parse_file_intelligence(abs_path, rel)
+        parsed = parse_file_intelligence(abs_path, rel, stats if incremental else None)
         if parsed is None:
             continue
         file_intel[rel] = parsed
@@ -302,14 +384,21 @@ def analyze_repository_intelligence(
         total_classes += len(parsed.classes)
         total_imports += len(parsed.imports)
         for fn in parsed.functions:
-            if fn.name and fn.name != "<anonymous>":
-                symbol_index.setdefault(fn.name, rel)
+            if (
+                fn.name
+                and fn.name != "<anonymous>"
+                and symbol_index.setdefault(fn.name, rel) != rel
+            ):
+                symbol_index[fn.name] = None
 
     # Lightweight basic call relationship mapping across parsed symbols
     for rel, intel in file_intel.items():
         for call in intel.calls:
             short = call["name"].rsplit(".", 1)[-1]
-            if short in symbol_index and len(call_edges) < 100:
+            target = symbol_index.get(short)
+            if target and target != rel:
+                edges[rel, target] += 1
+            if target and len(call_edges) < 100:
                 call_edges.append(
                     {
                         "source_file": rel,
@@ -323,12 +412,22 @@ def analyze_repository_intelligence(
         "tree_sitter_available": _TS_AVAILABLE,
         "loaded_grammars": sorted(_TS_LANGUAGES.keys()),
         "files_parsed": parsed_count,
+        "syntax_reused": stats["reused"],
+        "module_edges": [
+            {"source": a, "target": b, "calls": n}
+            for (a, b), n in edges.most_common(100)
+        ],
         "files_tree_sitter_parsed": ts_parsed,
         "total_non_empty_loc": total_loc,
         "total_functions": total_functions,
         "total_classes": total_classes,
         "total_imports": total_imports,
         "call_relationships_sample": call_edges[:40],
-        "file_metrics": [fi.to_metrics_dict() for fi in sorted(file_intel.values(), key=lambda x: -x.complexity_proxy)[:50]],
+        "file_metrics": [
+            fi.to_metrics_dict()
+            for fi in sorted(file_intel.values(), key=lambda x: -x.complexity_proxy)[
+                :50
+            ]
+        ],
     }
     return file_intel, summary

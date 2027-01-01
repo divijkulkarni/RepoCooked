@@ -11,8 +11,8 @@ from typing import Any
 import httpx
 from pydantic import ValidationError
 
-from app.core.display import rule_name
 from app.core.config import Settings, get_settings
+from app.core.display import rule_name
 from app.core.security import redact_secrets
 from app.schemas.api import AIExplanationSchema
 
@@ -95,10 +95,12 @@ def _strip_json_fences(raw: str) -> str:
 def _build_user_prompt(finding: dict[str, Any]) -> str:
     if str(finding.get("analyzer")).lower() == "semgrep":
         finding = dict(finding, rule_id=rule_name(finding.get("rule_id")))
-    return json.dumps({
-        name: redact_secrets(str(finding.get(name) or "")[:160])
-        for name in ("analyzer", "rule_id", "severity", "confidence", "cwe_id")
-    })
+    return json.dumps(
+        {
+            name: redact_secrets(str(finding.get(name) or "")[:160])
+            for name in ("analyzer", "rule_id", "severity", "confidence", "cwe_id")
+        }
+    )
 
 
 def _deterministic_explanation(
@@ -127,11 +129,34 @@ def _deterministic_explanation(
         cwe_id or "",
         (
             "Impact depends on whether untrusted input or privileged state reaches this code path at runtime.",
-            remediation or "Review the flagged code manually and replace risky patterns with safer standard-library APIs.",
+            remediation
+            or "Review the flagged code manually and replace risky patterns with safer standard-library APIs.",
         ),
     )
 
-    loc_clause = f" in function `{enc_fn['name']}`" if isinstance(enc_fn, dict) and enc_fn.get("name") else ""
+    if finding.get("category") == "supply-chain" or rule_id.startswith("build."):
+        cwe_impact = "A mutable build reference may resolve to different content on the next run. This check does not establish compromise."
+        warn_list.append(
+            "Compare the pinned revision with the publisher record, then rebuild and review the resulting changes."
+        )
+    elif finding.get("category") == "dependency" or analyzer in {
+        "pip-audit",
+        "npm-audit",
+    }:
+        cwe_impact = "A package matched an advisory. Confirm the installed version, dependency path and affected feature before assigning impact."
+        warn_list.append(
+            "Review the lockfile diff, run compatibility tests and repeat the advisory lookup after upgrading."
+        )
+    elif is_secret:
+        warn_list.append(
+            "Revoke or rotate the credential first. Review access history and confirm the old value no longer works."
+        )
+
+    loc_clause = (
+        f" in function `{enc_fn['name']}`"
+        if isinstance(enc_fn, dict) and enc_fn.get("name")
+        else ""
+    )
     call_clause = (
         f" Related best-effort call sites identified: {', '.join(call_sites[:3])}."
         if call_sites
@@ -148,10 +173,18 @@ def _deterministic_explanation(
         snippet_present = bool((finding.get("code_snippet") or "").strip())
         evidence_assessment = (
             f"Based strictly on `{analyzer}` output (`{rule_id}`) at `{file_path}:{start_line}`"
-            + (" with surrounding source excerpt attached." if snippet_present else " (no source excerpt available).")
+            + (
+                " with surrounding source excerpt attached."
+                if snippet_present
+                else " (no source excerpt available)."
+            )
             + call_clause
         )
-        fp_risk = "low" if confidence == "high" and severity in {"critical", "high"} else ("high" if severity == "low" else "medium")
+        fp_risk = (
+            "low"
+            if confidence == "high" and severity in {"critical", "high"}
+            else ("high" if severity == "low" else "medium")
+        )
 
     if not any("fallback" in w.lower() or "secret" in w.lower() for w in warn_list):
         warn_list.append(
@@ -159,7 +192,9 @@ def _deterministic_explanation(
         )
 
     return AIExplanationSchema(
-        summary=f"[{severity.upper()}] {analyzer} reported {rule_id} at {file_path}:{start_line}{loc_clause}."[:600],
+        summary=f"[{severity.upper()}] {analyzer} reported {rule_id} at {file_path}:{start_line}{loc_clause}."[
+            :600
+        ],
         technical_explanation=(
             f"Analyzer `{analyzer}` reported `{rule_id}` ({cwe_id or 'no CWE mapped'}) at `{file_path}:{start_line}`{loc_clause}. "
             f"Scanner message: {description or 'See rule metadata.'}"
@@ -194,7 +229,9 @@ def _call_gemini(user_prompt: str, settings: Settings) -> tuple[str, str]:
         "Content-Type": "application/json",
         "x-goog-api-key": settings.gemini_api_key or "",
     }
-    with httpx.Client(timeout=httpx.Timeout(settings.ai_timeout_seconds), verify=True) as client:
+    with httpx.Client(
+        timeout=httpx.Timeout(settings.ai_timeout_seconds), verify=True
+    ) as client:
         resp = client.post(url, json=payload, headers=headers)
         resp.raise_for_status()
         data = resp.json()
@@ -208,12 +245,14 @@ def _call_gemini(user_prompt: str, settings: Settings) -> tuple[str, str]:
     return raw_text, f"gemini ({model})"
 
 
-
 def _call_groq(finding: dict[str, Any], settings: Settings) -> tuple[str, str]:
     """Use only existing rule metadata. Never include source, file paths or evidence."""
     schema = {
-        "type": "object", "additionalProperties": False,
-        "properties": {k: {"type": "string", "enum": list(_CHECKS)} for k in ("first", "second")},
+        "type": "object",
+        "additionalProperties": False,
+        "properties": {
+            k: {"type": "string", "enum": list(_CHECKS)} for k in ("first", "second")
+        },
         "required": ["first", "second"],
     }
     payload = {
@@ -222,24 +261,35 @@ def _call_groq(finding: dict[str, Any], settings: Settings) -> tuple[str, str]:
             {"role": "system", "content": _SYSTEM_PROMPT},
             {"role": "user", "content": _build_user_prompt(finding)},
         ],
-        "response_format": {"type":"json_schema","json_schema":{
-            "name":"codeguard_explanation", "strict":True, "schema":schema}},
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+                "name": "codeguard_explanation",
+                "strict": True,
+                "schema": schema,
+            },
+        },
         "max_completion_tokens": 2500,
     }
     key = (settings.groq_api_key or "").strip()
-    with httpx.Client(timeout=settings.ai_timeout_seconds, follow_redirects=False) as client:
-        response = client.post("https://api.groq.com/openai/v1/chat/completions",
-            headers={"Authorization": "Bearer " + key}, json=payload)
+    with httpx.Client(
+        timeout=settings.ai_timeout_seconds, follow_redirects=False
+    ) as client:
+        response = client.post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers={"Authorization": "Bearer " + key},
+            json=payload,
+        )
         response.raise_for_status()
         try:
             content = response.json()["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
             raise ValueError("Malformed Groq response") from exc
     if not isinstance(content, str) or not content.strip() or key in content:
-        raise ValueError("Invalid Groq response")
+        raise TypeError("Invalid Groq response")
     result = json.loads(content)
     if not isinstance(result, dict):
-        raise ValueError("Invalid Groq response")
+        raise TypeError("Invalid Groq response")
     return json.dumps(result), f"groq ({settings.groq_model})"
 
 
@@ -262,7 +312,9 @@ def _call_openai_compatible(user_prompt: str, settings: Settings) -> tuple[str, 
         ],
         "max_tokens": 1200,
     }
-    with httpx.Client(timeout=httpx.Timeout(settings.ai_timeout_seconds), verify=True) as client:
+    with httpx.Client(
+        timeout=httpx.Timeout(settings.ai_timeout_seconds), verify=True
+    ) as client:
         resp = client.post(url, json=payload, headers=headers)
         resp.raise_for_status()
         data = resp.json()
@@ -298,7 +350,9 @@ def generate_finding_explanation(
     if cfg.ai_provider == "deterministic":
         return _deterministic_explanation(
             finding,
-            warnings=["AI_PROVIDER is set to 'deterministic'. Using offline evidence-backed reasoning template."],
+            warnings=[
+                "AI_PROVIDER is set to 'deterministic'. Using offline evidence-backed reasoning template."
+            ],
         )
 
     if not cfg.ai_key_configured:
@@ -306,8 +360,10 @@ def generate_finding_explanation(
         return _deterministic_explanation(
             finding,
             warnings=[
-                (f"AI provider '{cfg.ai_provider}' selected but {missing_key} is not configured. "
-                "Using deterministic fallback explanation.")
+                (
+                    f"AI provider '{cfg.ai_provider}' selected but {missing_key} is not configured. "
+                    "Using deterministic fallback explanation."
+                )
             ],
         )
 
@@ -324,28 +380,59 @@ def generate_finding_explanation(
         if not isinstance(parsed_obj, dict) or set(parsed_obj) != {"first", "second"}:
             raise ValueError("Unexpected review fields")
         choices = [parsed_obj["first"], parsed_obj["second"]]
-        if any(not isinstance(x, str) or x not in _CHECKS for x in choices) or choices[0] == choices[1]:
+        if (
+            any(not isinstance(x, str) or x not in _CHECKS for x in choices)
+            or choices[0] == choices[1]
+        ):
             raise ValueError("Invalid review IDs")
         local = _deterministic_explanation(finding)
         guidance = " ".join(_CHECKS[x] for x in choices)
-        return AIExplanationSchema.model_validate({
-            **local.model_dump(),
-            "remediation_recommendation": f"AI-selected checks: {guidance}\nLocal guidance: {local.remediation_recommendation}"[:2000],
-            "provider": provider_label, "is_ai_generated": True,
-            "warnings": ["AI selected two checks from rule metadata only. All wording is local. Runtime impact is unverified."],
-        })
+        return AIExplanationSchema.model_validate(
+            {
+                **local.model_dump(),
+                "remediation_recommendation": f"AI-selected checks: {guidance}\nLocal guidance: {local.remediation_recommendation}"[
+                    :2000
+                ],
+                "provider": provider_label,
+                "is_ai_generated": True,
+                "warnings": [
+                    "AI selected two checks from rule metadata only. All wording is local. Runtime impact is unverified."
+                ],
+            }
+        )
     except httpx.HTTPStatusError as exc:
         code = exc.response.status_code
-        reason = {401:"Check your API key.",403:"Check model access.",429:"Rate limit reached. Retry later.",
-                  400:"Check the configured model and structured output support."}.get(code,"Try again later.")
-        return _deterministic_explanation(finding, warnings=[
-            f"{cfg.ai_provider} HTTP {code}. {reason} Using a local explanation."])
-    except (KeyError, IndexError, TypeError, httpx.HTTPError, json.JSONDecodeError, ValidationError, ValueError) as exc:
-        logger.warning("AI explanation failed (%s); falling back deterministically.", type(exc).__name__)
+        reason = {
+            401: "Check your API key.",
+            403: "Check model access.",
+            429: "Rate limit reached. Retry later.",
+            400: "Check the configured model and structured output support.",
+        }.get(code, "Try again later.")
         return _deterministic_explanation(
             finding,
             warnings=[
-                (f"External AI provider '{cfg.ai_provider}' failed or returned invalid JSON ({type(exc).__name__}). "
-                "Using deterministic fallback explanation.")
+                f"{cfg.ai_provider} HTTP {code}. {reason} Using a local explanation."
+            ],
+        )
+    except (
+        KeyError,
+        IndexError,
+        TypeError,
+        httpx.HTTPError,
+        json.JSONDecodeError,
+        ValidationError,
+        ValueError,
+    ) as exc:
+        logger.warning(
+            "AI explanation failed (%s); falling back deterministically.",
+            type(exc).__name__,
+        )
+        return _deterministic_explanation(
+            finding,
+            warnings=[
+                (
+                    f"External AI provider '{cfg.ai_provider}' failed or returned invalid JSON ({type(exc).__name__}). "
+                    "Using deterministic fallback explanation."
+                )
             ],
         )

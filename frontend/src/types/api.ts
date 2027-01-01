@@ -30,10 +30,18 @@ export interface AIExplanation {
 }
 
 export interface AnalyzerStatus {
+  diagnostics?: { queue_wait_ms?: number; execution_ms?: number };
   name: string;
   display_name: string;
   target_languages: string[];
-  status: "completed" | "partial" | "unavailable" | "failed" | "timeout" | "skipped" | "not_applicable";
+  status:
+    | "completed"
+    | "partial"
+    | "unavailable"
+    | "failed"
+    | "timeout"
+    | "skipped"
+    | "not_applicable";
   version?: string | null;
   findings_count: number;
   duration_seconds: number;
@@ -51,6 +59,7 @@ export interface LanguageEntry {
 }
 
 export interface ScanSummary {
+  profile?: "standard" | "quantum" | "comprehensive";
   id: string;
   repository_id: string;
   repository_name: string;
@@ -102,29 +111,95 @@ export interface ScanDetail extends ScanSummary {
   total_bytes: number;
   analyzer_statuses: AnalyzerStatus[];
   intelligence_summary: {
-    source_groups?: Record<string, {
-      files: number; parsed: number; complexity: number; findings: number; loc: number;
-      languages: ScanSummary["detected_languages"];
-    }>;
+    exposure?: {
+      score: number | null;
+      severity: string | null;
+      counts: Record<string, number>;
+      groups: {
+        context: string;
+        analyzer: string;
+        rule: string;
+        severity: string;
+        count: number;
+      }[];
+    };
+    incremental?: {
+      mode: string;
+      baseline?: string;
+      compatible: boolean;
+      added: number;
+      deleted: number;
+      modified: number;
+      unchanged: number;
+      tools: Record<string, { reused_findings: number; verified?: boolean }>;
+    };
+    source_groups?: Record<
+      string,
+      {
+        files: number;
+        parsed: number;
+        complexity: number;
+        findings: number;
+        loc: number;
+        languages: ScanSummary["detected_languages"];
+      }
+    >;
     file_origins?: Record<string, { kind: string; reason: string }>;
-    directory_tree?: { tree: TreeNode; total_files: number; truncated: boolean };
+    directory_tree?: {
+      tree: TreeNode;
+      total_files: number;
+      truncated: boolean;
+    };
     dependencies?: {
+      graph?: {
+        coverage: string;
+        advisories: string;
+        issues: Record<string, number>;
+        nodes: Array<{
+          id: number;
+          name: string;
+          version: string;
+          ecosystem: string;
+          lock: string;
+          depth: number | null;
+          advisories?: Array<{
+            id: string;
+            fixes: string[];
+            cves?: string[];
+            cvss?: string[];
+          }>;
+        }>;
+        edges: Array<[number, number]>;
+      };
       total: number;
       manifests: string[];
       by_ecosystem: Record<string, number>;
-      items: Array<{ ecosystem: string; name: string; version: string; scope: string; manifest: string }>;
+      items: Array<{
+        ecosystem: string;
+        name: string;
+        version: string;
+        scope: string;
+        manifest: string;
+      }>;
       truncated: boolean;
     };
     ast_summary?: {
       tree_sitter_available: boolean;
       loaded_grammars: string[];
       files_parsed: number;
+      syntax_reused?: number;
+      module_edges?: Array<{ source: string; target: string; calls: number }>;
       files_tree_sitter_parsed: number;
       total_non_empty_loc: number;
       total_functions: number;
       total_classes: number;
       total_imports: number;
-      call_relationships_sample: Array<{ source_file: string; line: number; callee: string; target_file: string }>;
+      call_relationships_sample: Array<{
+        source_file: string;
+        line: number;
+        callee: string;
+        target_file: string;
+      }>;
       file_metrics: Array<{
         file_path: string;
         language: string;
@@ -174,11 +249,14 @@ export interface ScanDetail extends ScanSummary {
     };
     ai_explanations_generated?: number;
     ai_provider_effective?: string;
-    future_interfaces?: Array<{ name: string; status: string }>;
   };
 }
 
 export interface Finding {
+  suppression_reason?: string | null;
+  actionable?: boolean | null;
+  pull_request?: number | null;
+  priority?: number | null;
   id: string;
   scan_id: string;
   fingerprint: string;
@@ -197,9 +275,24 @@ export interface Finding {
   evidence: string;
   code_snippet: string;
   context_info: {
+    exposure?: {
+      context: string;
+      reason: string;
+      weight: number;
+      review: string;
+      score: number;
+    };
     origin?: { kind: string; reason: string };
-    enclosing_function?: { name: string; start_line: number; end_line: number } | null;
-    enclosing_class?: { name: string; start_line: number; end_line: number } | null;
+    enclosing_function?: {
+      name: string;
+      start_line: number;
+      end_line: number;
+    } | null;
+    enclosing_class?: {
+      name: string;
+      start_line: number;
+      end_line: number;
+    } | null;
     imports?: string[];
     related_call_sites?: string[];
     snippet_redacted?: boolean;
@@ -217,6 +310,8 @@ export interface Finding {
 }
 
 export interface FindingListResponse {
+  feedback_active: boolean;
+  feedback_count: number;
   scan_id: string;
   total: number;
   filtered_total: number;
@@ -235,7 +330,11 @@ export interface DashboardSummary {
   high_findings: number;
   average_risk_score: number;
   severity_distribution: Record<string, number>;
-  language_distribution: Array<{ language: string; bytes: number; percentage: number }>;
+  language_distribution: Array<{
+    language: string;
+    bytes: number;
+    percentage: number;
+  }>;
   repository_health: Array<{
     repository_id: string;
     name: string;
@@ -260,12 +359,31 @@ export interface SampleRepo {
 }
 
 export interface SettingsStatus {
-  benchmark?: {suite:string; generated:string; rows:Array<{
-    tool:string; status:string; version?:string; seconds:number;
-    tp?:number; fp?:number; tn?:number; fn?:number;
-    precision?:number|null; recall?:number|null; f1?:number|null; fpr?:number|null;
-    cases?: Array<{file:string; rule:string; expected:boolean; detected:boolean}>;
-  }> } | null;
+  offline_runner?: boolean;
+  benchmark?: {
+    suite: string;
+    generated: string;
+    rows: Array<{
+      tool: string;
+      status: string;
+      version?: string;
+      seconds: number;
+      tp?: number;
+      fp?: number;
+      tn?: number;
+      fn?: number;
+      precision?: number | null;
+      recall?: number | null;
+      f1?: number | null;
+      fpr?: number | null;
+      cases?: Array<{
+        file: string;
+        rule: string;
+        expected: boolean;
+        detected: boolean;
+      }>;
+    }>;
+  } | null;
   app_name: string;
   app_env: string;
   database_dialect: string;
@@ -293,5 +411,5 @@ export interface SettingsStatus {
     max_snippet_lines_stored: number;
     summary: string;
   };
-  future_integrations: Array<{ name: string; status: string; description: string }>;
+  github_app_enabled: boolean;
 }

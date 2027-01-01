@@ -38,7 +38,7 @@ def digest(paths):
     return h.hexdigest()
 
 
-def prepare(force):
+def prepare(force, with_semgrep=False):
     if sys.version_info < (3, 11):
         raise RuntimeError("Use Python 3.11 or newer. Python 3.12 is recommended.")
     if not NPM or not shutil.which("node"):
@@ -47,12 +47,13 @@ def prepare(force):
         print("Creating an isolated environment…",flush=True)
         venv.create(ENV, with_pip=True)
     req = API / "requirements.txt"
-    tools = API / "requirements-analyzers.txt"
+    tools = API / ("requirements-analyzers.txt" if with_semgrep else "requirements-local.txt")
     stamp = ENV / ".backend-ready"
-    version = digest([req, tools])
+    grammars = API / "requirements-grammars.txt"
+    version = digest([req, tools, grammars])
     if force or not stamp.exists() or stamp.read_text()!=version:
-        run(API,PYTHON,"-m","pip","install","-r",req)
-        if os.name=="nt":
+        run(API,PYTHON,"-m","pip","install","-r",req,"-r",grammars)
+        if os.name=="nt" or with_semgrep:
             outcome=run(API,PYTHON,"-m","pip","install","-r",tools,check=False)
             if outcome.returncode:
                 print("Optional Windows tools failed to install. Use --rebuild to retry.")
@@ -61,10 +62,10 @@ def prepare(force):
         else:
             stamp.write_text(version)
     stamp = ENV / ".frontend-ready"
-    version = digest([*UI.glob("*.json"), *UI.glob("*.ts"), *UI.glob("*.js"),UI/"index.html",
+    version = os.environ.get("REPOCOOKED_SOURCE_REVISION", "") + ":" + digest([*UI.glob("*.json"), *UI.glob("*.ts"), *UI.glob("*.js"),UI/"index.html",
                       *UI.glob("src/**/*"),*UI.glob("public/**/*")])
     if force or not stamp.exists() or stamp.read_text()!=version or not (UI/"dist/index.html").is_file():
-        run(UI,NPM,"ci","--no-fund","--no-audit")
+        run(UI,NPM,"ci","--ignore-scripts","--no-fund","--no-audit")
         run(UI,NPM,"run","build")
         stamp.write_text(version)
 
@@ -89,6 +90,8 @@ def main():
     parser.add_argument("--rebuild",action="store_true",help="Refresh packages and build output")
     parser.add_argument("--benchmark", action="store_true", help="Measure local tools on labeled Python fixtures")
     parser.add_argument("--test",action="store_true",help="Prepare and test, then exit")
+    parser.add_argument("--with-semgrep",action="store_true",help="Opt in to the additional Semgrep dependencies")
+    parser.add_argument("--install-only",action="store_true",help="Install and build without starting the server")
     parser.add_argument("--port",type=int,default=8000)
     args=parser.parse_args()
     if args.review:
@@ -102,7 +105,9 @@ def main():
         return
     if not 1024 <= args.port <= 65535:
         parser.error("Specify a port between 1024 and 65535")
-    prepare(args.rebuild)
+    prepare(args.rebuild, args.with_semgrep)
+    if args.install_only:
+        return
     if args.benchmark:
         run(API,PYTHON,"-m","app.benchmark")
         return
@@ -111,7 +116,7 @@ def main():
         run(API,PYTHON,"-m","pytest","-q","-rs")
         return
     print(f"Open http://127.0.0.1:{args.port}/home when startup completes. Ctrl+C stops the server.",flush=True)
-    run(API,PYTHON,"-m","uvicorn","app.desktop:start_desktop","--factory","--host","127.0.0.1","--port",args.port)
+    run(API,PYTHON,"-m","uvicorn","app.desktop:start_desktop","--factory","--no-proxy-headers","--host","127.0.0.1","--port",args.port)
 
 
 if __name__=="__main__":
@@ -121,4 +126,4 @@ if __name__=="__main__":
         print("Stopped.")
     except (RuntimeError, subprocess.CalledProcessError, OSError) as exc:
         print("Setup stopped.",exc,"\nFor offline review, open frontend/public/review/index.html.",file=sys.stderr)
-        raise SystemExit(1)
+        raise SystemExit(1) from exc

@@ -4,19 +4,24 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
+import tempfile
 import time
 from pathlib import Path
 from typing import Any, ClassVar
 
+from app.core.limits import scan_workspace, tool_scope
 from app.core.security import run_safe_subprocess
 from app.engines.analyzers.base import AnalyzerAdapter, AnalyzerResult
 from app.engines.normalizer import NormalizedFinding, normalize_relative_path
 
 
-def parse_npm_audit_json(raw_json: str, lockfile_rel_path: str) -> list[NormalizedFinding]:
+def parse_npm_audit_json(
+    raw_json: str | dict, lockfile_rel_path: str
+) -> list[NormalizedFinding]:
     """Parse npm audit JSON (v7+ vulnerabilities schema & legacy advisories schema)."""
-    data = json.loads(raw_json)
+    data = json.loads(raw_json) if isinstance(raw_json, str) else raw_json
     findings: list[NormalizedFinding] = []
 
     vulns = data.get("vulnerabilities")
@@ -53,7 +58,9 @@ def parse_npm_audit_json(raw_json: str, lockfile_rel_path: str) -> list[Normaliz
             else:
                 remediation = f"No automated fix declared; review advisory for '{pkg_name}' ({rng}) and consider replacing it."
 
-            summary = "; ".join(advisory_titles[:3]) or f"Vulnerable dependency range {rng}"
+            summary = (
+                "; ".join(advisory_titles[:3]) or f"Vulnerable dependency range {rng}"
+            )
             rule_suffix = pkg_name.replace("/", "_").replace("@", "")
             finding = NormalizedFinding(
                 rule_id=f"npm-audit.{rule_suffix}",
@@ -91,6 +98,37 @@ class NpmAuditAdapter(AnalyzerAdapter):
                 return found
         return shutil.which("npm")
 
+    def get_version(self):
+        # Read only the metadata adjacent to the installed Windows npm shim.
+        exe = self.executable()
+        if exe and os.name == "nt":
+            try:
+                shim = Path(exe).resolve()
+                folder = shim.parent
+                package = folder / "node_modules/npm/package.json"
+                if folder.name == ".bin" and folder.parent.name == "node_modules":
+                    # npm-installed Windows toolchain. Never search the repository or ancestors.
+                    with shim.open("rb") as stream:
+                        command = stream.read(8193)
+                    cli = folder.parent / "npm/bin/npm-cli.js"
+                    if (
+                        len(command) <= 8192
+                        and rb"%dp0%\..\npm\bin\npm-cli.js" in command
+                        and cli.is_file()
+                    ):
+                        package = folder.parent / "npm/package.json"
+                with package.open("rb") as stream:
+                    meta = json.loads(stream.read(65536))
+                if (
+                    isinstance(meta, dict)
+                    and meta.get("name") == "npm"
+                    and re.fullmatch(r"\d+\.\d+\.\d+", str(meta.get("version", "")))
+                ):
+                    return meta["version"]
+            except (OSError, ValueError, RecursionError):
+                pass
+        return super().get_version()
+
     def run(
         self,
         repo_path: Path,
@@ -101,7 +139,7 @@ class NpmAuditAdapter(AnalyzerAdapter):
             p
             for p in sorted(repo_path.rglob("package-lock.json"))
             if p.is_file() and "node_modules" not in p.parts
-        ][:3]
+        ]
         if not lockfiles:
             return AnalyzerResult(
                 name=self.name,
@@ -123,35 +161,123 @@ class NpmAuditAdapter(AnalyzerAdapter):
 
         t0 = time.perf_counter()
         version = self.get_version()
+        version_ms = round((time.perf_counter() - t0) * 1000, 2)
         all_findings: list[NormalizedFinding] = []
         errors: list[str] = []
 
-        per_timeout = max(20, timeout // len(lockfiles))
-        for lockfile in lockfiles:
+        if len(lockfiles) > 3:
+            errors.append("Lockfile limit reached (3)")
+            lockfiles = lockfiles[:3]
+        completed = 0
+        deadline = t0 + timeout
+        attempts = 0
+        for index, lockfile in enumerate(lockfiles):
+            scope = tool_scope.get()
+            if scope and scope[1].is_set():
+                errors.append("cancelled")
+                break
+            budget = (deadline - time.perf_counter()) / (len(lockfiles) - index)
+            if budget <= 0:
+                errors.append("audit deadline reached")
+                break
+            end = time.perf_counter() + budget
             rel = normalize_relative_path(str(lockfile), str(repo_path))
             cmd = [exe, "audit", "--json", "--package-lock-only", "--ignore-scripts"]
-            outcome = run_safe_subprocess(cmd, cwd=lockfile.parent, timeout=per_timeout)
+            # Keep repository npmrc, hooks and parent workspaces out of the lookup.
+            with tempfile.TemporaryDirectory(
+                dir=scan_workspace.get(),
+            ) as tmp:
+                shutil.copyfile(lockfile, Path(tmp) / "package-lock.json")
+                manifest = lockfile.with_name("package.json")
+                if manifest.is_file():
+                    shutil.copyfile(manifest, Path(tmp) / "package.json")
+                cmd.extend(
+                    ["--registry=https://registry.npmjs.org/", "--workspaces=false"]
+                )
+                # Keep npm network retries inside the per-lockfile deadline.
+                cmd.extend(
+                    [
+                        "--fetch-retries=0",
+                        "--fetch-timeout=" + str(max(1, min(20000, int(budget * 450)))),
+                        "--update-notifier=false",
+                        "--no-fund",
+                    ]
+                )
+                detail = ""
+                for attempt in range(2):
+                    attempts += 1
+                    outcome = run_safe_subprocess(
+                        cmd, cwd=tmp, timeout=max(0.01, end - time.perf_counter())
+                    )
+                    match = re.search(
+                        r"\b(ETIMEDOUT|ECONNRESET|EAI_AGAIN|ENOTFOUND|ECONNREFUSED|E429|E50[234])\b",
+                        (outcome.stderr or "")[:2048] + (outcome.stdout or "")[:1024],
+                    )
+                    detail = match[1] if match else ""
+                    transient = detail in {
+                        "ETIMEDOUT",
+                        "ECONNRESET",
+                        "EAI_AGAIN",
+                        "E502",
+                        "E503",
+                        "E504",
+                    }
+                    if detail == "E429":
+                        detail = "registry rate limited (HTTP 429)"
+                    if (
+                        attempt
+                        or outcome.timed_out
+                        or not transient
+                        or outcome.returncode == 0
+                        or end - time.perf_counter() < 2
+                        or (scope and scope[1].is_set())
+                    ):
+                        break
             if outcome.timed_out:
                 errors.append(f"{rel}: timed out")
                 continue
             if outcome.error:
-                errors.append(f"{rel}: {outcome.error[:120]}")
+                errors.append(f"{rel}: subprocess failed")
                 continue
             if outcome.stdout.strip():
                 try:
                     parsed = json.loads(outcome.stdout)
                     if isinstance(parsed, dict) and parsed.get("error"):
-                        err_summary = str((parsed["error"] or {}).get("summary") or "npm audit error")
+                        err_summary = detail or "registry error"
                         errors.append(f"{rel}: {err_summary[:140]}")
+                    elif (
+                        outcome.returncode not in (0, 1)
+                        or not isinstance(parsed, dict)
+                        or not isinstance(parsed.get("vulnerabilities"), dict)
+                        or any(
+                            not isinstance(v, dict)
+                            for v in parsed["vulnerabilities"].values()
+                        )
+                    ):
+                        errors.append(f"{rel}: unsupported audit response")
                     else:
-                        all_findings.extend(parse_npm_audit_json(outcome.stdout, rel))
-                except (json.JSONDecodeError, ValueError) as exc:
-                    errors.append(f"{rel}: invalid JSON ({exc})")
+                        all_findings.extend(parse_npm_audit_json(parsed, rel))
+                        completed += 1
+                except (
+                    json.JSONDecodeError,
+                    ValueError,
+                    TypeError,
+                    AttributeError,
+                    KeyError,
+                    RecursionError,
+                ):
+                    errors.append(f"{rel}: invalid audit response")
             else:
-                errors.append(f"{rel}: {(outcome.stderr or 'no audit output')[:140]}")
+                errors.append(f"{rel}: {detail or 'no JSON response from npm'}")
 
         duration = time.perf_counter() - t0
-        if errors and not all_findings:
+        timing = {
+            "version_ms": version_ms,
+            "attempts": attempts,
+            "completed_locks": completed,
+            "audit_ms": round(duration * 1000 - version_ms, 2),
+        }
+        if errors and not completed:
             return AnalyzerResult(
                 name=self.name,
                 display_name=self.display_name,
@@ -159,19 +285,21 @@ class NpmAuditAdapter(AnalyzerAdapter):
                 status="failed",
                 version=version,
                 duration_seconds=duration,
+                diagnostics=timing,
                 message=f"npm audit could not complete: {'; '.join(errors)[:260]}",
             )
 
-        msg = f"Audited {len(lockfiles)} lockfile(s) ({len(all_findings)} vulnerabilities)."
+        msg = f"Audited {completed} lockfile(s) ({len(all_findings)} vulnerabilities, {attempts} attempts)."
         if errors:
             msg += f" Warnings: {'; '.join(errors)[:160]}"
         return AnalyzerResult(
             name=self.name,
             display_name=self.display_name,
             target_languages=self.target_languages,
-            status="completed",
+            status="partial" if errors else "completed",
             findings=all_findings,
             version=version,
             duration_seconds=duration,
+            diagnostics=timing,
             message=msg,
         )

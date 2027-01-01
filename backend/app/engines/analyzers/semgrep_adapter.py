@@ -2,19 +2,27 @@
 
 from __future__ import annotations
 
+import base64
+import csv
+import hashlib
 import json
-from .diagnostics import interpret
+import re
+import sys
 import time
 from pathlib import Path
 from typing import Any
 
-from app.core.display import rule_name
 from app.core.config import get_settings
+from app.core.display import rule_name
 from app.core.security import run_safe_subprocess
 from app.engines.analyzers.base import AnalyzerAdapter, AnalyzerResult
 from app.engines.normalizer import NormalizedFinding, normalize_relative_path
 
-BUNDLED_RULES_PATH = Path(__file__).resolve().parents[1] / "rules" / "codeguard-multi.yml"
+from .diagnostics import interpret
+
+BUNDLED_RULES_PATH = (
+    Path(__file__).resolve().parents[1] / "rules" / "codeguard-multi.yml"
+)
 
 SUPPORTED_SEMGREP_LANGUAGES = {
     "Python",
@@ -50,9 +58,11 @@ def _extract_owasp(metadata: dict[str, Any]) -> str | None:
     return None
 
 
-def parse_semgrep_json(raw_json: str, repo_root: Path) -> list[NormalizedFinding]:
+def parse_semgrep_json(
+    raw_json: str | dict, repo_root: Path
+) -> list[NormalizedFinding]:
     """Parse Semgrep JSON output into canonical NormalizedFinding records."""
-    data = json.loads(raw_json)
+    data = json.loads(raw_json) if isinstance(raw_json, str) else raw_json
     results = data.get("results", []) or []
     findings: list[NormalizedFinding] = []
     root_str = str(repo_root)
@@ -85,7 +95,13 @@ def parse_semgrep_json(raw_json: str, repo_root: Path) -> list[NormalizedFinding
         elif not remediation:
             remediation = f"Review the flagged pattern ({rule_id}) and apply input validation, encoding, or safe API alternatives."
 
-        title_part = rule_id.rsplit(".", 1)[-1].replace("-", " ").replace("_", " ").strip().title()
+        title_part = (
+            rule_id.rsplit(".", 1)[-1]
+            .replace("-", " ")
+            .replace("_", " ")
+            .strip()
+            .title()
+        )
         title = title_part[:120] if title_part else "Semgrep Security Finding"
 
         finding = NormalizedFinding(
@@ -102,13 +118,51 @@ def parse_semgrep_json(raw_json: str, repo_root: Path) -> list[NormalizedFinding
             cwe_id=cwe_id,
             owasp_category=owasp,
             remediation=remediation,
-            category="secret" if is_secret else ("quality" if category_meta == "best-practice" else "security"),
+            category="secret"
+            if is_secret
+            else ("quality" if category_meta == "best-practice" else "security"),
             is_secret=is_secret,
             code_snippet=lines_evidence,
         ).finalize()
         findings.append(finding)
 
     return findings
+
+
+def _windows_tool_version(executable: Path) -> str | None:
+    """Read a separate venv's version only for its recorded Windows launcher."""
+    from importlib import metadata
+
+    try:
+        exe = executable.resolve()
+        env = exe.parent.parent
+        if (
+            exe.name.lower() != "semgrep.exe"
+            or exe.parent.name.lower() != "scripts"
+            or not (env / "pyvenv.cfg").is_file()
+            or not 0 < exe.stat().st_size <= 1024 * 1024
+        ):
+            return None
+        packages = env / "Lib" / "site-packages"
+        matches = list(metadata.distributions(name="semgrep", path=[str(packages)]))
+        if len(matches) != 1:
+            return None
+        dist = matches[0]
+        version = dist.version
+        if not version or not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", version):
+            return None
+        digest = base64.urlsafe_b64encode(hashlib.sha256(exe.read_bytes()).digest())
+        for entry in dist.files or ():
+            if (
+                str(entry) == "../../Scripts/semgrep.exe"
+                and entry.hash
+                and entry.hash.mode == "sha256"
+                and entry.hash.value == digest.decode("ascii").rstrip("=")
+            ):
+                return version
+    except (OSError, ValueError, csv.Error, TypeError, IndexError):
+        return None
+    return None
 
 
 class SemgrepAdapter(AnalyzerAdapter):
@@ -119,6 +173,26 @@ class SemgrepAdapter(AnalyzerAdapter):
     binary_name = "semgrep"
     target_languages = sorted(SUPPORTED_SEMGREP_LANGUAGES)
 
+    def get_version(self):
+        # A matching venv entry point can report its installed distribution
+        # without booting the CLI and its rule loader twice per scan.
+        import sysconfig
+        from importlib import metadata
+
+        exe = self.executable()
+        if (
+            exe
+            and Path(exe).resolve().parent
+            == Path(sysconfig.get_path("scripts")).resolve()
+        ):
+            try:
+                return metadata.version("semgrep")
+            except metadata.PackageNotFoundError:
+                pass
+        if exe and (version := _windows_tool_version(Path(exe))):
+            return version
+        return super().get_version()
+
     def run(
         self,
         repo_path: Path,
@@ -126,7 +200,9 @@ class SemgrepAdapter(AnalyzerAdapter):
         timeout: int = 120,
     ) -> AnalyzerResult:
         lang_names = set((detected_languages or {}).get("by_language", {}).keys())
-        if "by_language" in detected_languages and not (lang_names & SUPPORTED_SEMGREP_LANGUAGES):
+        if "by_language" in detected_languages and not (
+            lang_names & SUPPORTED_SEMGREP_LANGUAGES
+        ):
             return AnalyzerResult(
                 name=self.name,
                 display_name=self.display_name,
@@ -149,16 +225,33 @@ class SemgrepAdapter(AnalyzerAdapter):
             )
 
         cfg = get_settings()
-        cmd = [exe, "scan", "--json", "--quiet", "--no-git-ignore", "--metrics=off"]
+        cmd = [
+            exe,
+            "scan",
+            "--json",
+            "--quiet",
+            "--no-git-ignore",
+            "--metrics=off",
+            "--disable-version-check",
+            "--jobs",
+            "1",
+        ]
         if BUNDLED_RULES_PATH.is_file():
             cmd.extend(["--config", str(BUNDLED_RULES_PATH)])
         if cfg.semgrep_config.strip():
             cmd.extend(["--config", cfg.semgrep_config.strip()])
-        cmd.append(str(repo_path))
-
         t0 = time.perf_counter()
         version = self.get_version()
+        # Windows RPC target discovery can walk the surrounding development
+        # checkout. Pin it to the job tree on versions with the tested flag.
+        if sys.platform == "win32":
+            release = re.match(r"^1\.(\d+)\.", version or "")
+            if release and int(release[1]) >= 190:
+                cmd.extend(["--project-root", str(repo_path.resolve())])
+        cmd.append(str(repo_path))
         outcome = run_safe_subprocess(cmd, cwd=repo_path, timeout=timeout)
         duration = time.perf_counter() - t0
 
-        return interpret(self, repo_path, outcome, version, duration, parse_semgrep_json)
+        return interpret(
+            self, repo_path, outcome, version, duration, parse_semgrep_json
+        )

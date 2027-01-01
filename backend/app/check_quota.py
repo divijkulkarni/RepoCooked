@@ -1,15 +1,18 @@
 """Run inside the backend. Synthetic rows live only in a disposable PostgreSQL schema."""
+
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 from uuid import uuid4
+
 from fastapi import BackgroundTasks, HTTPException
-from sqlalchemy import create_engine, text, update, select, func
+from sqlalchemy import create_engine, func, select, text, update
 from sqlalchemy.orm import Session
-from app.core.database import Base, engine
-from app.core.config import get_settings
-from app.core.production import _identity
+
 from app.api.routes import create_scan
-from app.models.entities import Scan, Repository
+from app.core.config import get_settings
+from app.core.database import Base, engine
+from app.core.production import _identity
+from app.models.entities import Repository, Scan
 from app.schemas.api import CreateScanRequest
 
 
@@ -22,8 +25,12 @@ def verify(test):
                 if barrier:
                     barrier.wait(timeout=10)
                 try:
-                    create_scan(CreateScanRequest(url=f"https://github.com/example/check{n}"),
-                                BackgroundTasks(), db)
+                    create_scan(
+                        CreateScanRequest(url=f"https://github.com/example/check{n}"),
+                        None,
+                        BackgroundTasks(),
+                        db,
+                    )
                     return "accepted"
                 except HTTPException as exc:
                     return (exc.status_code, exc.detail)
@@ -33,15 +40,20 @@ def verify(test):
     def race(accounts):
         gate = Barrier(len(accounts))
         with ThreadPoolExecutor(len(accounts)) as pool:
-            futures = [pool.submit(submit, n+10, user, gate) for n, user in enumerate(accounts)]
+            futures = [
+                pool.submit(submit, n + 10, user, gate)
+                for n, user in enumerate(accounts)
+            ]
             return [f.result(timeout=20) for f in futures]
 
     def expect(outcomes, status, reason):
         rejected = [x for x in outcomes if x != "accepted"]
-        if (len(rejected) != len(outcomes)-1 or
-                any(code != status or reason not in msg for code, msg in rejected)):
+        if len(rejected) != len(outcomes) - 1 or any(
+            code != status or reason not in msg for code, msg in rejected
+        ):
             raise RuntimeError(f"Quota mismatch: {outcomes}")
-    expect(race([1]*6), 429, "active scan")
+
+    expect(race([1] * 6), 429, "active scan")
     with test.begin() as conn:
         conn.execute(update(Scan).values(status="completed"))
     for i in range(3):
@@ -49,12 +61,16 @@ def verify(test):
             raise RuntimeError("Fixture insert failed")
         with test.begin() as conn:
             conn.execute(update(Scan).values(status="completed"))
-    expect(race([1]*6), 429, "Daily scan quota")
+    expect(race([1] * 6), 429, "Daily scan quota")
     with Session(test) as db:
         if db.scalar(select(func.count(Scan.id))) != 5:
             raise RuntimeError("Unexpected scan count")
-        repo = Repository(name="queue", owner="example", account_id="github:2",
-                          url="https://github.com/example/queue")
+        repo = Repository(
+            name="queue",
+            owner="example",
+            account_id="github:2",
+            url="https://github.com/example/queue",
+        )
         db.add(repo)
         db.flush()
         db.add_all(Scan(repository_id=repo.id, status="queued") for _ in range(18))
@@ -64,11 +80,19 @@ def verify(test):
 
 def main():
     cfg = get_settings()
-    if (engine.dialect.name != "postgresql" or cfg.app_env != "production"
-            or cfg.daily_scan_limit != 5 or cfg.global_queue_limit != 20):
-        raise RuntimeError("Requires candidate PostgreSQL and default production quotas")
+    if (
+        engine.dialect.name != "postgresql"
+        or cfg.app_env != "production"
+        or cfg.daily_scan_limit != 5
+        or cfg.global_queue_limit != 20
+    ):
+        raise RuntimeError(
+            "Requires candidate PostgreSQL and default production quotas"
+        )
     schema = "rc_test_" + uuid4().hex
-    test = create_engine(engine.url, connect_args={"options": "-csearch_path=" + schema})
+    test = create_engine(
+        engine.url, connect_args={"options": "-csearch_path=" + schema}
+    )
     with engine.begin() as conn:
         conn.execute(text("CREATE SCHEMA " + schema))
     try:

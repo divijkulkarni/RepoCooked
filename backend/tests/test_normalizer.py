@@ -148,7 +148,13 @@ def test_npm_audit_normalization():
                 "lodash": {
                     "severity": "high",
                     "range": "<4.17.21",
-                    "via": [{"title": "Prototype Pollution", "cwe": ["CWE-1321"], "url": "https://example.invalid"}],
+                    "via": [
+                        {
+                            "title": "Prototype Pollution",
+                            "cwe": ["CWE-1321"],
+                            "url": "https://example.invalid",
+                        }
+                    ],
                     "fixAvailable": {"name": "lodash", "version": "4.17.21"},
                 }
             }

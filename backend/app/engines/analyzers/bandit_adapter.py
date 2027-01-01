@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-from .diagnostics import interpret
 import time
 from pathlib import Path
 from typing import Any, ClassVar
@@ -11,6 +10,8 @@ from typing import Any, ClassVar
 from app.core.security import run_safe_subprocess
 from app.engines.analyzers.base import AnalyzerAdapter, AnalyzerResult
 from app.engines.normalizer import NormalizedFinding, normalize_relative_path
+
+from .diagnostics import interpret
 
 _BANDIT_REMEDIATIONS: dict[str, str] = {
     "B102": "Avoid exec(). Use explicit dispatch tables or safe parsing instead.",
@@ -30,9 +31,9 @@ _BANDIT_REMEDIATIONS: dict[str, str] = {
 }
 
 
-def parse_bandit_json(raw_json: str, repo_root: Path) -> list[NormalizedFinding]:
+def parse_bandit_json(raw_json: str | dict, repo_root: Path) -> list[NormalizedFinding]:
     """Parse Bandit JSON report into canonical NormalizedFinding records."""
-    data = json.loads(raw_json)
+    data = json.loads(raw_json) if isinstance(raw_json, str) else raw_json
     results = data.get("results", []) or []
     findings: list[NormalizedFinding] = []
     root_str = str(repo_root)
@@ -46,11 +47,19 @@ def parse_bandit_json(raw_json: str, repo_root: Path) -> list[NormalizedFinding]
         file_path = normalize_relative_path(str(item.get("filename") or ""), root_str)
         start_line = int(item.get("line_number") or 1)
         line_range = item.get("line_range") or [start_line]
-        end_line = int(max(line_range)) if isinstance(line_range, list) and line_range else start_line
+        end_line = (
+            int(max(line_range))
+            if isinstance(line_range, list) and line_range
+            else start_line
+        )
         code = str(item.get("code") or "").strip()
 
         cwe_obj = item.get("issue_cwe") or {}
-        cwe_id = f"CWE-{cwe_obj['id']}" if isinstance(cwe_obj, dict) and cwe_obj.get("id") else None
+        cwe_id = (
+            f"CWE-{cwe_obj['id']}"
+            if isinstance(cwe_obj, dict) and cwe_obj.get("id")
+            else None
+        )
         is_secret = test_id in {"B105", "B106", "B107"} or cwe_id == "CWE-798"
 
         remediation = _BANDIT_REMEDIATIONS.get(
@@ -69,7 +78,9 @@ def parse_bandit_json(raw_json: str, repo_root: Path) -> list[NormalizedFinding]
             severity=sev,
             confidence=conf,
             analyzer="bandit",
-            evidence=code[:1200] if not is_secret else f"Hardcoded secret pattern flagged by Bandit rule {test_id} (value redacted).",
+            evidence=code[:1200]
+            if not is_secret
+            else f"Hardcoded secret pattern flagged by Bandit rule {test_id} (value redacted).",
             cwe_id=cwe_id,
             remediation=remediation,
             category="secret" if is_secret else "security",

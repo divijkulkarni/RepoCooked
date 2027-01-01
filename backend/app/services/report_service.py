@@ -9,6 +9,7 @@ from jinja2 import Environment, select_autoescape
 
 from app.core.display import coverage
 from app.core.security import redact_secrets
+
 if TYPE_CHECKING:
     from app.models.entities import Finding, Repository, Scan
 
@@ -25,7 +26,12 @@ def _clean(value):
 
 
 def _coverage(scan):
-    return coverage(scan.analyzer_statuses or [])
+    summary = getattr(scan, "intelligence_summary", None) or {}
+    return {
+        **coverage(scan.analyzer_statuses or []),
+        "skipped_files": summary.get("skipped_files"),
+        "skipped_reasons": summary.get("skipped_reasons", {}),
+    }
 
 
 # Strict Jinja2 autoescaping guarantees XSS-safe HTML reports even for malicious repo code/comments
@@ -73,6 +79,12 @@ _HTML_TEMPLATE = _JINJA_ENV.from_string("""<!DOCTYPE html>
       <h1>RepoCooked — Security Audit Report</h1>
       <p style="color:#94a3b8;margin-bottom:16px;">
         <p>Analyzer results &middot; {{ coverage.completed }} of {{ coverage.applicable }} applicable checks completed ({{ coverage.state }}). {{ coverage.not_applicable }} not applicable, {{ coverage.skipped }} skipped.</p>
+        {% if coverage.skipped_files %}
+        <p>{{ coverage.skipped_files }} files excluded before analysis.
+        {% for reason, count in coverage.skipped_reasons.items() %}
+        {{ reason|replace('_', ' ') }} ({{ count }})
+        {% endfor %}</p>
+        {% endif %}
         Repository: <strong>{{ repo.owner }}/{{ repo.name }}</strong> &middot;
         Branch: <strong>{{ scan.branch or repo.default_branch }}</strong> &middot;
         Scan ID: <code>{{ scan.id }}</code> &middot;
@@ -105,6 +117,7 @@ _HTML_TEMPLATE = _JINJA_ENV.from_string("""<!DOCTYPE html>
     </div>
 
     <div class="card">
+      {% if exposure %}<p>Contextual exposure {{ exposure.score if exposure.score is not none else 'unscored' }}. Raw risk above retains every finding. Credential reviews retain full weight. Context cannot establish deployment.</p>{% endif %}
       <h2>Analyzer Execution Status</h2>
       <table>
         <thead><tr><th>Analyzer</th><th>Status</th><th>Version</th><th>Findings</th><th>Duration</th><th>Details</th></tr></thead>
@@ -138,7 +151,7 @@ _HTML_TEMPLATE = _JINJA_ENV.from_string("""<!DOCTYPE html>
           </div>
           <h3 style="margin:8px 0 4px;">{{ f.title }}</h3>
           <p style="color:#94a3b8;font-size:13px;margin:0 0 8px;">
-            <code>{{ f.file_path }}:{{ f.start_line }}</code> &middot; {{ f.origin }} · Rule: <code>{{ f.rule_id }}</code> &middot; Confidence: {{ f.confidence }}
+            {% if f.exposure %}{{ f.exposure.context }} · {{ f.exposure.review }} · weight {{ f.exposure.weight }} · {{ f.exposure.reason }}<br>{% endif %}<code>{{ f.file_path }}:{{ f.start_line }}</code> &middot; {{ f.origin }} · Rule: <code>{{ f.rule_id }}</code> &middot; Confidence: {{ f.confidence }}
           </p>
           <p>{{ f.description }}</p>
           {% if f.evidence %}
@@ -178,73 +191,98 @@ _HTML_TEMPLATE = _JINJA_ENV.from_string("""<!DOCTYPE html>
 """)
 
 
-def build_json_report(repo: Repository, scan: Scan, findings: list[Finding]) -> dict[str, Any]:
+def build_json_report(
+    repo: Repository, scan: Scan, findings: list[Finding]
+) -> dict[str, Any]:
     """Build structured JSON report clearly distinguishing analyzer facts from AI/heuristic fields."""
-    return _clean({
-        "schema_version": "1.0",
-        "generated_at": datetime.now(UTC).isoformat(),
-        "tool": "RepoCooked",
-        "disclaimer": (
-            "Static analysis cannot guarantee 100% vulnerability detection. Risk scores are heuristic "
-            "(0.4*S + 0.3*C + 0.2*E + 0.1*X), not trained ML predictions. Pattern masking is best effort. Review before sharing."
-        ),
-        "repository": {
-            "id": repo.id,
-            "owner": repo.owner,
-            "name": repo.name,
-            "url": repo.url,
-            "branch": scan.branch or repo.default_branch,
-            "commit_sha": scan.commit_sha,
-        },
-        "scan": {
-            "id": scan.id,
-            "status": scan.status,
-            "started_at": scan.started_at.isoformat() if scan.started_at else None,
-            "completed_at": scan.completed_at.isoformat() if scan.completed_at else None,
-            "duration_seconds": scan.duration_seconds,
-            "files_scanned": scan.files_scanned,
-            "overall_risk_score": scan.overall_risk_score,
-            "overall_severity": scan.overall_severity,
-            "risk_scoring_method": "heuristic",
-            "total_findings": scan.total_findings,
-            "severity_counts": scan.severity_counts,
-            "detected_languages": scan.detected_languages,
-            "coverage": _coverage(scan),
-            "analyzer_statuses": scan.analyzer_statuses,
-            "ml_summary": scan.ml_summary,
-            "source_groups": (getattr(scan, "intelligence_summary", None) or {}).get("source_groups", {}),
-        },
-        "findings": [
-            {
-                "id": f.id,
-                "source_type": "static_analyzer",
-                "rule_id": f.rule_id,
-                "title": f.title,
-                "description": redact_secrets(f.description),
-                "category": f.category,
-                "severity": f.severity,
-                "confidence": f.confidence,
-                "analyzer": f.analyzer,
-                "merged_analyzers": f.merged_analyzers,
-                "duplicate_count": f.duplicate_count,
-                "file_path": f.file_path,
-                "origin": (getattr(f, "context_info", None) or {}).get("origin", {}).get("kind", "unclassified"),
-                "start_line": f.start_line,
-                "end_line": f.end_line,
-                "cwe_id": f.cwe_id,
-                "owasp_category": f.owasp_category,
-                "is_secret": f.is_secret,
-                "evidence": "[withheld]" if f.is_secret else redact_secrets(f.evidence),
-                "code_snippet": "[withheld]" if f.is_secret else redact_secrets(f.code_snippet),
-                "risk_score_heuristic": f.risk_score,
-                "risk_factors": f.risk_factors,
-                "cluster_id": f.cluster_id,
-                "remediation": f.remediation,
-                "ai_assessment": f.ai_explanation,
-            }
-            for f in findings
-        ],
-    })
+    return _clean(
+        {
+            "schema_version": "1.0",
+            "generated_at": datetime.now(UTC).isoformat(),
+            "tool": "RepoCooked",
+            "disclaimer": (
+                "Static analysis cannot guarantee 100% vulnerability detection. Risk scores are heuristic "
+                "(0.4*S + 0.3*C + 0.2*E + 0.1*X), not trained ML predictions. Pattern masking is best effort. Review before sharing."
+            ),
+            "repository": {
+                "id": repo.id,
+                "owner": repo.owner,
+                "name": repo.name,
+                "url": repo.url,
+                "branch": scan.branch or repo.default_branch,
+                "commit_sha": scan.commit_sha,
+            },
+            "scan": {
+                "id": scan.id,
+                "status": scan.status,
+                "started_at": scan.started_at.isoformat() if scan.started_at else None,
+                "completed_at": scan.completed_at.isoformat()
+                if scan.completed_at
+                else None,
+                "duration_seconds": scan.duration_seconds,
+                "files_scanned": scan.files_scanned,
+                "overall_risk_score": scan.overall_risk_score,
+                "overall_severity": scan.overall_severity,
+                "exposure": (getattr(scan, "intelligence_summary", None) or {}).get(
+                    "exposure"
+                ),
+                "risk_scoring_method": "heuristic",
+                "total_findings": scan.total_findings,
+                "severity_counts": scan.severity_counts,
+                "detected_languages": scan.detected_languages,
+                "coverage": coverage(scan.analyzer_statuses or []),
+                "import_coverage": {
+                    key: value
+                    for key, value in _coverage(scan).items()
+                    if key in ("skipped_files", "skipped_reasons")
+                },
+                "analyzer_statuses": scan.analyzer_statuses,
+                "ml_summary": scan.ml_summary,
+                "source_groups": (
+                    getattr(scan, "intelligence_summary", None) or {}
+                ).get("source_groups", {}),
+            },
+            "findings": [
+                {
+                    "id": f.id,
+                    "source_type": "static_analyzer",
+                    "rule_id": f.rule_id,
+                    "title": f.title,
+                    "description": redact_secrets(f.description),
+                    "category": f.category,
+                    "severity": f.severity,
+                    "confidence": f.confidence,
+                    "analyzer": f.analyzer,
+                    "merged_analyzers": f.merged_analyzers,
+                    "duplicate_count": f.duplicate_count,
+                    "file_path": f.file_path,
+                    "exposure": (getattr(f, "context_info", None) or {}).get(
+                        "exposure"
+                    ),
+                    "origin": (getattr(f, "context_info", None) or {})
+                    .get("origin", {})
+                    .get("kind", "unclassified"),
+                    "start_line": f.start_line,
+                    "end_line": f.end_line,
+                    "cwe_id": f.cwe_id,
+                    "owasp_category": f.owasp_category,
+                    "is_secret": f.is_secret,
+                    "evidence": "[withheld]"
+                    if f.is_secret
+                    else redact_secrets(f.evidence),
+                    "code_snippet": "[withheld]"
+                    if f.is_secret
+                    else redact_secrets(f.code_snippet),
+                    "risk_score_heuristic": f.risk_score,
+                    "risk_factors": f.risk_factors,
+                    "cluster_id": f.cluster_id,
+                    "remediation": f.remediation,
+                    "ai_assessment": f.ai_explanation,
+                }
+                for f in findings
+            ],
+        }
+    )
 
 
 def build_html_report(repo: Repository, scan: Scan, findings: list[Finding]) -> str:
@@ -260,21 +298,44 @@ def build_html_report(repo: Repository, scan: Scan, findings: list[Finding]) -> 
                 "risk_score": f.risk_score,
                 "title": f.title,
                 "file_path": f.file_path,
-                "origin": (getattr(f, "context_info", None) or {}).get("origin", {}).get("kind", "unclassified"),
+                "exposure": (getattr(f, "context_info", None) or {}).get("exposure"),
+                "origin": (getattr(f, "context_info", None) or {})
+                .get("origin", {})
+                .get("kind", "unclassified"),
                 "start_line": f.start_line,
                 "rule_id": f.rule_id,
                 "confidence": f.confidence,
                 "description": redact_secrets(f.description),
                 "evidence": "[withheld]" if f.is_secret else redact_secrets(f.evidence),
-                "code_snippet": "[withheld]" if f.is_secret else redact_secrets(f.code_snippet),
+                "code_snippet": "[withheld]"
+                if f.is_secret
+                else redact_secrets(f.code_snippet),
                 "remediation": f.remediation,
                 "ai_explanation": f.ai_explanation,
             }
         )
     return _HTML_TEMPLATE.render(
-        repo={key: _clean(getattr(repo, key)) for key in ("name", "owner", "default_branch")},
-        scan={key: _clean(getattr(scan, key)) for key in ("id","branch","overall_risk_score","overall_severity","total_findings","files_scanned","detected_languages","analyzer_statuses")},
+        repo={
+            key: _clean(getattr(repo, key))
+            for key in ("name", "owner", "default_branch")
+        },
+        scan={
+            key: _clean(getattr(scan, key))
+            for key in (
+                "id",
+                "branch",
+                "overall_risk_score",
+                "overall_severity",
+                "total_findings",
+                "files_scanned",
+                "detected_languages",
+                "analyzer_statuses",
+            )
+        },
         findings=_clean(sanitized_findings),
+        exposure=_clean(
+            (getattr(scan, "intelligence_summary", None) or {}).get("exposure")
+        ),
         coverage=_coverage(scan),
         generated_at=datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
     )

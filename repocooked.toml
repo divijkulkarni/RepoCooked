@@ -1,0 +1,4 @@
+# Explicit opt-in for scanning this checkout. CI uses a trusted policy.
+tools = ["ruff", "bandit", "build-policy"]
+exclude = ["sample-repositories/*", "backend/tests/*", "frontend/tests/*"]
+fail_on = "high"

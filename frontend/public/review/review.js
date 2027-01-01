@@ -167,6 +167,7 @@ function detail(){
   box.append(element("hr"));
   for (const [key,label,type,max] of [["status","Decision","select"],["owner","Assigned to","input",100],["note","Review notes","textarea",3000]]) {
     const group=element("label",label), input=element(type);
+    input.setAttribute("aria-label",label);
     if(key==="status")for(const v of decisions)input.add(new Option(v,v));
     else input.maxLength=max;
     input.value=item[key];

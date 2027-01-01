@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 from typing import Any, ClassVar
 
+from app.core.limits import scan_workspace
 from app.core.security import mask_secret_value, run_safe_subprocess
 from app.engines.analyzers.base import AnalyzerAdapter, AnalyzerResult
 from app.engines.normalizer import NormalizedFinding, normalize_relative_path
@@ -16,18 +17,24 @@ from app.engines.normalizer import NormalizedFinding, normalize_relative_path
 def parse_gitleaks_json(raw_json: str, repo_root: Path) -> list[NormalizedFinding]:
     """Parse Gitleaks JSON output and IMMEDIATELY redact every detected secret value."""
     text = (raw_json or "").strip()
-    if not text or text == "null":
+    if not text:
+        raise ValueError("Empty report")
+    if text == "null":
         return []
+    if not text.startswith("["):
+        raise ValueError("Expected a JSON report array")
     items = json.loads(text)
-    if not isinstance(items, list):
-        return []
+    if any(not isinstance(item, dict) for item in items):
+        raise ValueError("Invalid Gitleaks record")
 
     findings: list[NormalizedFinding] = []
     root_str = str(repo_root)
 
     for item in items:
         rule_id = str(item.get("RuleID") or "secret-detected")
-        description = str(item.get("Description") or f"Potential secret detected ({rule_id}).").strip()
+        description = str(
+            item.get("Description") or f"Potential secret detected ({rule_id})."
+        ).strip()
         raw_secret = str(item.get("Secret") or "")
         raw_match = str(item.get("Match") or "")
         file_path = normalize_relative_path(str(item.get("File") or ""), root_str)
@@ -35,7 +42,9 @@ def parse_gitleaks_json(raw_json: str, repo_root: Path) -> list[NormalizedFindin
         end_line = int(item.get("EndLine") or start_line)
 
         masked = mask_secret_value(raw_secret or raw_match)
-        evidence = f"Rule '{rule_id}' matched a credential-like value (redacted: {masked})."
+        evidence = (
+            f"Rule '{rule_id}' matched a credential-like value (redacted: {masked})."
+        )
 
         finding = NormalizedFinding(
             rule_id=f"gitleaks.{rule_id}",
@@ -100,7 +109,9 @@ class GitleaksAdapter(AnalyzerAdapter):
 
         t0 = time.perf_counter()
         version = self.get_version()
-        with tempfile.TemporaryDirectory(prefix="codeguard_gl_") as tmp_dir:
+        with tempfile.TemporaryDirectory(
+            dir=scan_workspace.get(), prefix="codeguard_gl_"
+        ) as tmp_dir:
             report_path = Path(tmp_dir) / "report.json"
             # Gitleaks v8.19+ uses `dir`; older v8 uses `detect --no-git`
             cmd_primary = [
@@ -116,7 +127,9 @@ class GitleaksAdapter(AnalyzerAdapter):
                 "--no-banner",
                 "--redact",
             ]
-            outcome = run_safe_subprocess(cmd_primary, cwd=repo_path, timeout=timeout)
+            outcome = run_safe_subprocess(
+                cmd_primary, cwd=report_path.parent, timeout=timeout
+            )
 
             if outcome.timed_out:
                 return AnalyzerResult(
@@ -144,7 +157,9 @@ class GitleaksAdapter(AnalyzerAdapter):
                     "0",
                     "--redact",
                 ]
-                outcome = run_safe_subprocess(cmd_legacy, cwd=repo_path, timeout=timeout)
+                outcome = run_safe_subprocess(
+                    cmd_legacy, cwd=report_path.parent, timeout=timeout
+                )
 
             duration = time.perf_counter() - t0
             if outcome.timed_out:
@@ -158,21 +173,12 @@ class GitleaksAdapter(AnalyzerAdapter):
                     message=f"Gitleaks timed out after {timeout}s.",
                 )
 
-            if not report_path.is_file():
-                return AnalyzerResult(
-                    name=self.name,
-                    display_name=self.display_name,
-                    target_languages=self.target_languages,
-                    status="failed" if outcome.returncode != 0 else "completed",
-                    version=version,
-                    duration_seconds=duration,
-                    message=(outcome.stderr or outcome.error or "No secrets report generated.")[:250],
-                )
-
-            try:
-                raw_json = report_path.read_text(encoding="utf-8", errors="replace")
-                findings = parse_gitleaks_json(raw_json, repo_path)
-            except (json.JSONDecodeError, ValueError) as exc:
+            if (
+                outcome.returncode != 0
+                or outcome.error
+                or not report_path.is_file()
+                or report_path.stat().st_size > 15 * 1024 * 1024
+            ):
                 return AnalyzerResult(
                     name=self.name,
                     display_name=self.display_name,
@@ -180,7 +186,21 @@ class GitleaksAdapter(AnalyzerAdapter):
                     status="failed",
                     version=version,
                     duration_seconds=duration,
-                    message=f"Failed to parse Gitleaks report: {exc}",
+                    message="Gitleaks did not produce a successful, size-limited report.",
+                )
+
+            try:
+                raw_json = report_path.read_text(encoding="utf-8", errors="replace")
+                findings = parse_gitleaks_json(raw_json, repo_path)
+            except (ValueError, TypeError, OverflowError, RecursionError):
+                return AnalyzerResult(
+                    name=self.name,
+                    display_name=self.display_name,
+                    target_languages=self.target_languages,
+                    status="failed",
+                    version=version,
+                    duration_seconds=duration,
+                    message="Failed to parse Gitleaks report. Check the report schema.",
                 )
 
         return AnalyzerResult(

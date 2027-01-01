@@ -7,6 +7,8 @@ from typing import Any
 
 EXTENSION_MAP: dict[str, tuple[str, bool]] = {
     # Target languages (analyzed or targeted by analyzers)
+    ".rb": ("Ruby", True),
+    ".rs": ("Rust", True),
     ".py": ("Python", True),
     ".pyw": ("Python", True),
     ".js": ("JavaScript", True),
@@ -54,7 +56,9 @@ TARGET_LANGUAGES: frozenset[str] = frozenset(
 )
 
 
-def detect_languages(repo_root: Path, rel_paths: list[str]) -> dict[str, Any]:
+def detect_languages(
+    repo_root: Path, rel_paths: list[str], measurements=None
+) -> dict[str, Any]:
     """Analyze repository files to produce accurate language distribution counts and bytes."""
     by_language: dict[str, dict[str, Any]] = {}
     total_code_bytes = 0
@@ -74,9 +78,22 @@ def detect_languages(repo_root: Path, rel_paths: list[str]) -> dict[str, Any]:
 
         abs_path = repo_root / rel
         try:
-            size = abs_path.stat().st_size if abs_path.is_file() else 0
-            text = abs_path.read_text(encoding="utf-8", errors="ignore") if (is_code and abs_path.is_file()) else ""
-            loc = sum(1 for line in text.splitlines() if line.strip()) if is_code else 0
+            if measurements is not None and rel in measurements:
+                size, loc = measurements[rel]
+            else:
+                size = abs_path.stat().st_size
+                text = (
+                    abs_path.read_text(encoding="utf-8", errors="ignore")
+                    if is_code
+                    else ""
+                )
+                loc = (
+                    sum(1 for line in text.splitlines() if line.strip())
+                    if is_code
+                    else 0
+                )
+                if measurements is not None:
+                    measurements[rel] = size, loc
         except OSError:
             size = 0
             loc = 0
@@ -103,14 +120,16 @@ def detect_languages(repo_root: Path, rel_paths: list[str]) -> dict[str, Any]:
     other_langs = [v for v in by_language.values() if not v["is_code"]]
 
     for item in code_langs:
-        item["percentage"] = round((item["bytes"] / total_code_bytes) * 100, 1) if total_code_bytes else 0.0
+        item["percentage"] = (
+            round((item["bytes"] / total_code_bytes) * 100, 1)
+            if total_code_bytes
+            else 0.0
+        )
     code_langs.sort(key=lambda x: (-x["bytes"], -x["files"]))
     other_langs.sort(key=lambda x: (-x["files"], x["language"]))
 
     return {
-        "by_language": {
-            item["language"]: item for item in code_langs
-        },
+        "by_language": {item["language"]: item for item in code_langs},
         "distribution": code_langs,
         "other_files": other_langs,
         "primary_language": code_langs[0]["language"] if code_langs else "Unknown",

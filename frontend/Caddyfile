@@ -1,16 +1,38 @@
-{$PUBLIC_HOST} {
+{
+    admin off
+    http_port 8080
+    https_port 8443
+    servers {
+        timeouts {
+            read_header 10s
+            idle 60s
+        }
+    }
+}
+http://{$PUBLIC_HOST} {
+    redir {$RC_PUBLIC_ORIGIN}{uri} 308
+}
+https://{$PUBLIC_HOST} {
     header {
+        -Server
         X-Content-Type-Options nosniff
         X-Frame-Options DENY
         Referrer-Policy no-referrer
         Strict-Transport-Security "max-age=31536000"
+        Permissions-Policy "camera=(), microphone=(), geolocation=()"
+        Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'"
     }
-    request_body {
+    @zip path /api/scans/zip
+    @regular not path /api/scans/zip
+    request_body @zip {
+        max_size 52428800
+    }
+    request_body @regular {
         max_size 64KB
     }
     handle /api/* {
         reverse_proxy backend:8000 {
-            header_up X-RepoCooked-IP {http.request.remote.host}
+            header_up X-RepoCooked-IP {remote_host}
         }
     }
     handle {
@@ -18,4 +40,8 @@
         try_files {path} /index.html
         file_server
     }
+}
+http://:8090 {
+    bind 127.0.0.1
+    respond /healthz 200
 }

@@ -1,0 +1,2 @@
+# One synthetic prompt-redaction fixture in the original import, scoped to its commit and line.
+3244a7363ee398ec476d2218451e81c36f8cbe8b:backend/tests/test_ai_schema.py:generic-api-key:75

@@ -24,13 +24,17 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    app_env: str = "development"
+    app_env: Literal["development", "production", "test", "local"] = "development"
     public_origin: str = ""
     github_client_id: str = ""
+    github_app_id: str = ""
+    github_app_key_file: str = ""
+    redis_url: str = Field(default="redis://localhost:6379/0", repr=False)
     github_client_secret: str = Field(default="", repr=False)
     session_secret: str = Field(default="", repr=False)
-    daily_scan_limit: int = 5
-    global_queue_limit: int = 20
+    daily_scan_limit: int = Field(default=5, ge=1)
+    queue_wait_seconds: int = Field(default=2700, ge=30, le=86400)
+    global_queue_limit: int = Field(default=20, ge=1)
     app_name: str = "RepoCooked"
     log_level: str = "INFO"
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
@@ -42,13 +46,24 @@ class Settings(BaseSettings):
     # Repository ingestion security limits
     allowed_github_hosts: str = "github.com"
     allowed_download_hosts: str = "api.github.com,codeload.github.com"
-    max_archive_bytes: int = 50 * 1024 * 1024       # 50 MB compressed
-    max_extracted_bytes: int = 100 * 1024 * 1024    # 100 MB extracted
-    max_files: int = 2500
-    max_file_bytes: int = 1 * 1024 * 1024           # 1 MB per source file
+    max_archive_bytes: int = 50 * 1024 * 1024  # 50 MB compressed
+    max_extracted_bytes: int = 100 * 1024 * 1024  # 100 MB extracted
+    max_files: int = Field(default=2500, ge=1, le=100000)
+    max_parsed_files: int = Field(default=250, ge=1, le=10000)
+    local_excludes: tuple[str, ...] = ()
+    local_writes_per_minute: int = Field(default=120, ge=1, le=10000)
+    lock_advisories: bool = False
+    sandbox_image: str = Field(default="", pattern=r"^(?:sha256:[0-9a-f]{64})?$")
+    tool_memory_mb: int = Field(default=1024, ge=128, le=8192)
+    tool_cpu_seconds: int = Field(default=90, ge=1, le=3600)
+    tool_scratch_mb: int = Field(default=64, ge=8, le=1024)
+    local_retries: int = Field(default=2, ge=0, le=5)
+    local_concurrency: int = Field(default=2, ge=1, le=8)
+    analyzer_concurrency: int = Field(default=2, ge=1, le=6)
+    max_file_bytes: int = 1 * 1024 * 1024  # 1 MB per source file
     download_timeout_seconds: int = 45
-    analyzer_timeout_seconds: int = 120
-    scan_total_timeout_seconds: int = 300
+    analyzer_timeout_seconds: int = Field(default=120, ge=1)
+    scan_total_timeout_seconds: int = Field(default=300, ge=1)
     github_token: str | None = Field(default=None, repr=False)
 
     # AI provider configuration
@@ -66,10 +81,23 @@ class Settings(BaseSettings):
     # Analyzer config
     semgrep_config: str = ""  # Empty -> bundled offline CodeGuard YAML ruleset
     max_snippet_lines: int = 20
-    data_retention_days: int = 30
+    data_retention_days: int = Field(default=30, ge=1)
 
     # Local sample directory (strictly confined when allow_local_samples=True)
     samples_dir: Path = DEFAULT_SAMPLES_DIR
+
+    @field_validator(
+        "max_file_bytes",
+        "max_archive_bytes",
+        "max_extracted_bytes",
+        "download_timeout_seconds",
+        "max_snippet_lines",
+    )
+    @classmethod
+    def positive_budget(cls, value):
+        if value < 1:
+            raise ValueError("Resource budgets must be positive.")
+        return value
 
     @field_validator("ai_provider", mode="before")
     @classmethod
@@ -85,11 +113,17 @@ class Settings(BaseSettings):
 
     @property
     def allowed_github_host_set(self) -> set[str]:
-        return {h.strip().lower() for h in self.allowed_github_hosts.split(",") if h.strip()}
+        return {
+            h.strip().lower() for h in self.allowed_github_hosts.split(",") if h.strip()
+        }
 
     @property
     def allowed_download_host_set(self) -> set[str]:
-        return {h.strip().lower() for h in self.allowed_download_hosts.split(",") if h.strip()}
+        return {
+            h.strip().lower()
+            for h in self.allowed_download_hosts.split(",")
+            if h.strip()
+        }
 
     @property
     def ai_key_configured(self) -> bool:
