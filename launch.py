@@ -23,6 +23,7 @@ BIN = ENV / ("Scripts" if os.name == "nt" else "bin")
 PYTHON = BIN / ("python.exe" if os.name == "nt" else "python")
 # Use the same compatible tar patch as the Linux runtime. Never run npm
 # from the user profile to bootstrap this project on Windows.
+NODE_REQUIRED = "Install Node.js 22.22.2+ (22.x), 24.15.0+ (24.x), or 26+."
 NPM_HOME = ENV / "npm-12.2.3-tar-7.5.24"
 NPM = str(NPM_HOME / "npm.cmd") if os.name == "nt" else shutil.which("npm")
 PINNED_TOOLS = {
@@ -60,7 +61,7 @@ def unpack_tool(name, destination):
 def prepare_windows_npm():
     node = shutil.which("node.exe")
     if not node:
-        raise RuntimeError("Install Node.js 22.9 or later.")
+        raise RuntimeError(NODE_REQUIRED)
     version = subprocess.check_output([node, "--version"], text=True).strip()
     parts = [int(p) for p in version.lstrip("v").split(".")[:3]]
     while len(parts) < 3:
@@ -72,9 +73,7 @@ def prepare_windows_npm():
         or major >= 26
     )
     if not supported:
-        raise RuntimeError(
-            "The pinned Windows npm 12.2.3 requires Node.js >=22.22.2, >=24.15.0, or >=26.0.0."
-        )
+        raise RuntimeError(NODE_REQUIRED)
     if not (NPM_HOME / "npm.cmd").is_file():
         print("Installing project-local npm and tar…", flush=True)
         with tempfile.TemporaryDirectory(dir=ENV) as tmp:
@@ -118,7 +117,7 @@ def prepare(force, with_semgrep=False):
     if sys.version_info < (3, 11):
         raise RuntimeError("Use Python 3.11 or newer. Python 3.12 is recommended.")
     if not NPM or not shutil.which("node"):
-        raise RuntimeError("Install Node.js 22 with npm, then reopen the terminal.")
+        raise RuntimeError(NODE_REQUIRED)
     if not PYTHON.is_file():
         print("Creating an isolated environment…",flush=True)
         venv.create(ENV, with_pip=True)

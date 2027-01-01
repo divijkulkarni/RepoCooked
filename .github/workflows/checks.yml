@@ -118,6 +118,37 @@ jobs:
           call Start-RepoCooked.cmd --install-only || exit /b 1
           .venv\Scripts\python.exe -m pip check || exit /b 1
           .venv\Scripts\python.exe -I backend\repocooked.py scan sample-repositories\vuln-python-app --tool ruff --format json > "%RUNNER_TEMP%\local.json" || exit /b 1
+      - name: Audit installed Windows npm and Python packages
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP trivy.zip
+          $tools = Join-Path $env:RUNNER_TEMP trivy-tools
+          Invoke-WebRequest https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_windows-64bit.zip -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne 'a9edb7f1fa8cc1617368dc9012a949448f37e0649f3995028bf15d0915115ceb') {
+            throw 'Trivy archive checksum mismatch'
+          }
+          Expand-Archive $zip -DestinationPath $tools
+          $npm = '.venv\npm-12.2.3-tar-7.5.24\node_modules\npm'
+          if (!(Test-Path "$npm\package.json")) { throw 'Missing launcher npm' }
+          & "$tools\trivy.exe" rootfs --scanners vuln --severity HIGH,CRITICAL --exit-code 1 $npm
+          $npmExit = $LASTEXITCODE
+          if ($npmExit) { Write-Output "::error::Windows npm audit failed (exit $npmExit)" }
+          .venv\Scripts\python.exe -m pip_audit --local --progress-spinner off
+          if ($LASTEXITCODE) { throw 'Windows Python audit failed' }
+          exit $npmExit
+  windows-gate:
+    if: always()
+    needs: [native, windows, frontend, secrets]
+    runs-on: ubuntu-24.04
+    permissions: {}
+    steps:
+      - name: Require shared and Windows checks and an owner-supplied license
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          HAS_LICENSE: ${{ needs.native.outputs.license }}
+        run: |
+          jq -e 'all(.[]; .result == "success")' <<<"$RESULTS"
+          test "$HAS_LICENSE" = yes || { echo "Missing project license"; exit 1; }
   containers:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -154,9 +185,9 @@ jobs:
           test -n "$image"
           echo "$image"
           failed=0
-          "$RUNNER_TEMP/trivy" image --image-src docker --scanners vuln --severity HIGH,CRITICAL --exit-code 1 "$image" || failed=1
-          docker compose exec -T desktop pip-audit --progress-spinner off || failed=1
-          docker compose exec -T desktop pip-audit --progress-spinner off --no-deps --disable-pip -r /opt/semgrep/native.txt || failed=1
+          "$RUNNER_TEMP/trivy" image --image-src docker --scanners vuln --severity HIGH,CRITICAL --exit-code 1 "$image" || { echo "::error::Desktop image $image audit failed"; failed=1; }
+          docker compose exec -T desktop pip-audit --progress-spinner off || { echo "::error::Desktop Python audit failed"; failed=1; }
+          docker compose exec -T desktop pip-audit --progress-spinner off --no-deps --disable-pip -r /opt/semgrep/native.txt || { echo "::error::Desktop Semgrep audit failed"; failed=1; }
           exit "$failed"
       - if: always()
         run: docker compose down
@@ -193,11 +224,11 @@ jobs:
         run: |
           failed=0
           for image in beta-{api,web,db,redis,egress}:check; do
-            "$RUNNER_TEMP/trivy" image --image-src docker --scanners vuln --severity HIGH,CRITICAL --exit-code 1 "$image" || failed=1
+            "$RUNNER_TEMP/trivy" image --image-src docker --scanners vuln --severity HIGH,CRITICAL --exit-code 1 "$image" || { echo "::error::Advanced image $image audit failed"; failed=1; }
           done
           audit=(docker run --rm --read-only --tmpfs /tmp:size=128m --cap-drop ALL --security-opt no-new-privileges beta-api:check)
-          "${audit[@]}" pip-audit --progress-spinner off || failed=1
-          "${audit[@]}" pip-audit --progress-spinner off --no-deps --disable-pip -r /opt/semgrep/native.txt || failed=1
+          "${audit[@]}" pip-audit --progress-spinner off || { echo "::error::Advanced Python audit failed"; failed=1; }
+          "${audit[@]}" pip-audit --progress-spinner off --no-deps --disable-pip -r /opt/semgrep/native.txt || { echo "::error::Advanced Semgrep audit failed"; failed=1; }
           exit "$failed"
   release-gate:
     if: always()

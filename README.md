@@ -38,6 +38,8 @@ python -I backend/repocooked.py scan sample-repositories/vuln-python-app --profi
 
 Free, downloadable source for single-user local evaluation. There is no hosted RepoCooked service. No account, OAuth setup, AI key or subscription is required. The default explanations are deterministic. [Security limits](docs/LIMITATIONS.md) · [Privacy](docs/security-and-privacy.md) · [Report security issues](SECURITY.md)
 
+**Only the source snapshot is available for evaluation.** Windows native, Linux desktop Docker and advanced self-hosting are on hold for distribution. Windows and Docker share outstanding npm dependency findings. Docker also has unresolved operating system findings. A successful install does not clear these checks. Use trusted examples on an isolated machine.
+
 ## Quick start
 
 [Download the current main branch ZIP](https://github.com/divijkulkarni/RepoCooked/archive/refs/heads/main.zip) and **extract it completely** into a short writable path such as `D:\RepoCooked`. This is the current development snapshot. For a particular published version, use the [Releases page](https://github.com/divijkulkarni/RepoCooked/releases) and verify its published checksum. Alternatively clone the repository with Git.
@@ -62,6 +64,8 @@ The last command uses port 8766 if 8765 is busy. Use `--rebuild` to refresh depe
 
 Windows `SANDBOX_MODE=auto` uses a per-invocation AppContainer for eligible binaries such as Ruff, Gitleaks and the project npm CLI. Each gets Job Object limits, a temporary home and read access to the required tool and input paths. Offline tools receive no network capability. Advisory tools receive `internetClient`, which does not restrict destinations to a registry allowlist. If AppContainer setup fails for an eligible tool, that invocation fails closed. Ineligible runtimes, including some user-installed Python tools, can run as `unsandboxed-job` under the user's permissions. Set `SANDBOX_MODE=appcontainer` to require isolation and check for incomplete results. History stays in `backend/codeguard.db` by default.
 
+To remove a dedicated Windows evaluation copy, stop the launcher, back up any history (including SQLite sidecar files), local settings and reports you need, then remove only that extracted copy. Keep working Git checkouts and shared Python and Node installations. User-level package caches may remain.
+
 ### Linux with Docker
 
 Use Docker Engine with BuildKit and Compose v2 on Linux x86-64. No host Python, Node, GitHub login, Redis or external database is needed. From the checkout root run
@@ -75,6 +79,8 @@ docker compose -f compose.local.yml ps
 Open [RepoCooked](http://127.0.0.1:8765/home). To stop, run `docker compose -f compose.local.yml stop`. Use `docker compose -f compose.local.yml up -d --wait` to resume. Scan history is in the project’s `history` volume. Keep this volume and back it up before upgrading. The service binds the published port to IPv4 loopback. Never expose it through a remote proxy or attach untrusted containers to its network.
 
 The Linux desktop stack separates execution into four minimal containers: `desktop` (loopback HTTP + SQLite `/state`), `runner` (non-root `65534:1000`, `network_mode: none`, seccomp profile, read-only `/snapshots`, no `/state` DB mount), `advisory-runner` (`pip-audit`/`npm-audit` only, internal network reaching only the `egress` allowlist proxy), and `egress` (minimal Alpine HTTPS CONNECT relay limited to `pypi.org`, `files.pythonhosted.org`, and `registry.npmjs.org`).
+
+To remove the Linux evaluation containers and network, run `docker compose -f compose.local.yml down` from the project root. This keeps the history volume and local images. Back up history before retiring the project.
 
 ### First scan
 
@@ -200,7 +206,7 @@ Download SARIF 2.1.0 at `GET /api/reports/{scan_id}?format=sarif` and CycloneDX 
 
 ## Project status
 
-Windows verification is recorded in the [test notes](docs/TESTING.md) and [benchmark notes](docs/BENCHMARKS.md). The local Semgrep 1.190.0 dependency set still has unresolved advisories for mcp and wcmatch. The isolated Docker Desktop profile has been exercised locally. Native Linux, live OAuth and hosted Actions still require verification. Skipped files, parser failures and policy exclusions limit coverage. No finding count certifies safety.
+[Windows installation and native CI passed on the hardening revision](https://github.com/divijkulkarni/RepoCooked/actions/runs/53148036724). The desktop and advanced image audits failed. Check [current CI](https://github.com/divijkulkarni/RepoCooked/actions) before evaluating a newer revision. The Windows gate requires the shared checks and Windows audits independently of Docker. The combined release gate still requires the desktop checks. Advanced images have a separate audit. Optional Windows Semgrep dependencies have unresolved advisories. Live OAuth remains unverified. Skipped files, parser failures and policy exclusions limit coverage.
 
 [Contribute](CONTRIBUTING.md) · [Conduct](CODE_OF_CONDUCT.md) · [Roadmap](ROADMAP.md) · [Changes](CHANGELOG.md) · [Report a security issue](SECURITY.md)
 
