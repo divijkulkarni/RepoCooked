@@ -2,11 +2,16 @@
 import argparse
 import hashlib
 import importlib.metadata
+import io
+import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tarfile
+import tempfile
+from urllib.request import urlopen
 import venv
 import webbrowser
 
@@ -16,7 +21,68 @@ UI = ROOT / "frontend"
 ENV = ROOT / ".venv"
 BIN = ENV / ("Scripts" if os.name == "nt" else "bin")
 PYTHON = BIN / ("python.exe" if os.name == "nt" else "python")
-NPM = shutil.which("npm.cmd" if os.name == "nt" else "npm")
+# Use the same compatible tar patch as the Linux runtime. Never run npm
+# from the user profile to bootstrap this project on Windows.
+NPM_HOME = ENV / "npm-11.21.3-tar-7.5.24"
+NPM = str(NPM_HOME / "npm.cmd") if os.name == "nt" else shutil.which("npm")
+PINNED_TOOLS = {
+    "npm": ("11.21.3", "sha512", "e427fe8c4f9772d6e11ffce338ea970be8adcbb79e73f4e4938425dfcb5feb0fb586da76c183c7984e1cd51d44b370d8db6ec0735e3e48bae5609c2406271b4e"),
+    "tar": ("7.5.24", "sha256", "c6720e7bb10839d1bc01261741b12ec0e5f46d16f15f5e5691ce6bae561d85f6"),
+}
+
+
+def unpack_tool(name, destination):
+    version, algorithm, expected = PINNED_TOOLS[name]
+    url = f"https://registry.npmjs.org/{name}/-/{name}-{version}.tgz"
+    with urlopen(url, timeout=90) as response:
+        payload = response.read(16 * 1024 * 1024)
+    if hashlib.new(algorithm, payload).hexdigest() != expected:
+        raise RuntimeError(f"{name} download failed its integrity check")
+    # Only immutable, verified upstream artifacts reach the parser.
+    with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as archive:
+        for member in archive:
+            parts = member.name.split("/")
+            if member.isdir():
+                continue
+            if (not member.isfile() or len(parts) < 2 or parts[0] != "package"
+                    or any(x in ("", ".", "..") or ":" in x or "\\" in x for x in parts)):
+                raise RuntimeError("Unexpected tool archive member")
+            target = destination.joinpath(*parts[1:])
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with archive.extractfile(member) as source, target.open("xb") as out:
+                shutil.copyfileobj(source, out)
+    meta = json.loads((destination / "package.json").read_text(encoding="utf-8"))
+    if meta["name"] != name or meta["version"] != version:
+        raise RuntimeError("Unexpected tool identity")
+    return meta
+
+
+def prepare_windows_npm():
+    node = shutil.which("node.exe")
+    if not node:
+        raise RuntimeError("Install Node.js 22.9 or later.")
+    version = subprocess.check_output([node, "--version"], text=True).strip()
+    major, minor = map(int, version.lstrip("v").split(".")[:2])
+    if (major, minor) < (22, 9) and not (major == 20 and minor >= 17):
+        raise RuntimeError("The pinned Windows npm requires Node.js 22.9 or later.")
+    if not (NPM_HOME / "npm.cmd").is_file():
+        print("Installing project-local npm and tar…", flush=True)
+        with tempfile.TemporaryDirectory(dir=ENV) as tmp:
+            stage = Path(tmp) / "tools"
+            cli = stage / "node_modules/npm"
+            unpack_tool("npm", cli)
+            bundled = cli / "node_modules/tar"
+            old = json.loads((bundled / "package.json").read_text(encoding="utf-8"))
+            bundled.rename(Path(tmp) / "original-tar")
+            patched = unpack_tool("tar", bundled)
+            if old["dependencies"] != patched["dependencies"]:
+                raise RuntimeError("Incompatible tar dependencies")
+            # The upstream npm.cmd can redirect to a separate global installation.
+            (stage / "npm.cmd").write_bytes(
+                b'@echo off\r\nnode.exe "%~dp0node_modules\\npm\\bin\\npm-cli.js" %*\r\n'
+            )
+            stage.rename(NPM_HOME)
+    os.environ["PATH"] = str(NPM_HOME) + os.pathsep + os.environ["PATH"]
 
 
 def run(cwd, *args, check=True):
@@ -46,6 +112,8 @@ def prepare(force, with_semgrep=False):
     if not PYTHON.is_file():
         print("Creating an isolated environment…",flush=True)
         venv.create(ENV, with_pip=True)
+    if os.name == "nt":
+        prepare_windows_npm()
     req = API / "requirements.txt"
     tools = API / ("requirements-analyzers.txt" if with_semgrep else "requirements-local.txt")
     stamp = ENV / ".backend-ready"
@@ -65,7 +133,7 @@ def prepare(force, with_semgrep=False):
         else:
             stamp.write_text(version)
     stamp = ENV / ".frontend-ready"
-    version = os.environ.get("REPOCOOKED_SOURCE_REVISION", "") + ":" + digest([*UI.glob("*.json"), *UI.glob("*.ts"), *UI.glob("*.js"),UI/"index.html",
+    version = (NPM_HOME.name if os.name == "nt" else "") + os.environ.get("REPOCOOKED_SOURCE_REVISION", "") + ":" + digest([*UI.glob("*.json"), *UI.glob("*.ts"), *UI.glob("*.js"),UI/"index.html",
                       *UI.glob("src/**/*"),*UI.glob("public/**/*")])
     if force or not stamp.exists() or stamp.read_text()!=version or not (UI/"dist/index.html").is_file():
         run(UI,NPM,"ci","--ignore-scripts","--no-fund","--no-audit")
@@ -75,6 +143,8 @@ def prepare(force, with_semgrep=False):
 
 def doctor():
     print("Python",sys.version.split()[0],"·",sys.executable)
+    if os.name == "nt" and Path(NPM).is_file():
+        os.environ["PATH"] = str(NPM_HOME) + os.pathsep + os.environ["PATH"]
     print("Node",shutil.which("node"),"· npm",NPM)
     print("Isolated environment",PYTHON.is_file(),"· Built UI",(UI/"dist/index.html").is_file())
     print("Tool availability in this interpreter (no repositories accessed)")
@@ -127,6 +197,6 @@ if __name__=="__main__":
         main()
     except KeyboardInterrupt:
         print("Stopped.")
-    except (RuntimeError, subprocess.CalledProcessError, OSError) as exc:
+    except (RuntimeError, subprocess.CalledProcessError, OSError, tarfile.TarError) as exc:
         print("Setup stopped.",exc,"\nFor offline review, open frontend/public/review/index.html.",file=sys.stderr)
         raise SystemExit(1) from exc

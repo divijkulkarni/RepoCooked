@@ -46,7 +46,7 @@ Use a 64-bit machine. Plan for 8 GB RAM, several GB of free space and internet a
 
 ### Windows
 
-1. Install [Python 3.12 x64](https://www.python.org/downloads/windows/) with the Windows `py` launcher and [Node.js 22 with npm](https://nodejs.org/en/download). Open a new terminal after installation.
+1. Install [Python 3.12 x64](https://www.python.org/downloads/windows/) with the Windows `py` launcher and [Node.js 22.9 or later in the 22.x line](https://nodejs.org/en/download). Open a new terminal after installation.
 2. Double-click **Start-RepoCooked.cmd** from the extracted folder. It creates a project virtual environment, installs dependencies and builds the interface. Keep the window open.
 3. Open [RepoCooked](http://127.0.0.1:8765/home) after the server starts. Stop it with Ctrl+C. Run the same file to start again.
 
@@ -58,7 +58,7 @@ For setup diagnostics, use PowerShell in that folder.
 .\Start-RepoCooked.cmd --port 8766
 ~~~
 
-The last command uses port 8766 if 8765 is busy. Use `--rebuild` to refresh dependencies. Default Windows installation requests Bandit, Ruff and pip-audit. npm ships with Node. Gitleaks is detected on PATH. Semgrep is optional via `--with-semgrep` because its additional dependencies have unresolved advisories. Already-installed tools remain discoverable. Review tool availability and partial coverage before relying on results. History stays in `backend/codeguard.db` by default.
+The last command uses port 8766 if 8765 is busy. Use `--rebuild` to refresh dependencies. Default Windows installation requests Bandit, Ruff and pip-audit. The Windows launcher downloads integrity-checked npm 11.21.3 with tar 7.5.24 into the project virtual environment. It uses this copy for the build and scanner without changing global npm. Known dependency advisories remain. Direct CLI use outside the launcher may resolve the host npm. Gitleaks is detected on PATH. Semgrep is optional via `--with-semgrep` because its additional dependencies have unresolved advisories. Already-installed tools remain discoverable. Review tool availability and partial coverage before relying on results. History stays in `backend/codeguard.db` by default.
 
 ### Linux with Docker
 
