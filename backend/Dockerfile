@@ -8,7 +8,7 @@ RUN mv /usr/local/lib/node_modules/npm /tmp/vendor-npm && mkdir -p /usr/local/li
     node -e "const a=require('./tar/package.json'),b=require('/tmp/vendor-tar/package.json'),p=require('./promzard/package.json'),n=require('../package.json'); if(n.version!=='12.2.3'||a.version!=='7.5.24'||p.version!=='4.0.0'||JSON.stringify(a.dependencies)!==JSON.stringify(b.dependencies)) process.exit(1)" && \
     rm -rf /tmp/vendor-npm /tmp/vendor-tar /tmp/npm.tgz /tmp/tar.tgz && npm --version
 
-FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS base
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 RUN --mount=type=cache,target=/root/.cache/pip pip install --no-compile --upgrade pip==26.3.1
 
@@ -21,7 +21,7 @@ RUN --mount=type=cache,target=/root/.cache/pip \
     pip install --no-compile -c docker-constraints.txt -r runtime.txt -r tools.txt -r requirements-grammars.txt && pip check
 COPY backend/install-semgrep-native.sh ./
 RUN --mount=type=cache,target=/root/.cache/pip sed -i 's/\r$//' install-semgrep-native.sh && sh install-semgrep-native.sh /opt/semgrep
-FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS secrets_tool
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS secrets_tool
 ADD --checksum=sha256:174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91 https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz /tmp/go.tgz
 RUN tar -C /usr/local -xzf /tmp/go.tgz
 ENV PATH=/usr/local/go/bin:$PATH GOMAXPROCS=2 GOMEMLIMIT=600MiB CGO_ENABLED=0 GOTOOLCHAIN=local
@@ -37,7 +37,7 @@ RUN --network=none --mount=type=cache,target=/root/go/pkg/mod --mount=type=cache
 FROM scratch AS scanner-export
 COPY --from=secrets_tool /usr/local/bin/gitleaks /gitleaks
 
-FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS runtime
+FROM python:3.15-slim@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1 \
     HOME=/tmp OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 SEMGREP_SEND_METRICS=off SEMGREP_ENABLE_VERSION_CHECK=0
 RUN useradd -u 1000 -M -s /usr/sbin/nologin codeguard && pip uninstall -y pip
