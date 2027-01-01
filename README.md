@@ -14,6 +14,15 @@
 
 RepoCooked combines static analysis, dependency advisories and secret detection in a local workspace. Start with the risk overview, follow a finding to its evidence, then compare a second scan after fixing the code. Local explanations require no AI account. GitHub downloads and registry advisory checks use the network.
 
+## [v0.6.1 source-only evaluation prerelease](https://github.com/divijkulkarni/RepoCooked/releases/tag/v0.6.1)
+
+> [!WARNING]
+> **Not production-ready.** Windows native, Linux desktop Docker and advanced self-hosting remain **on HOLD** for distribution. Windows and Docker share outstanding npm dependency findings. Docker also has unresolved operating system findings. A successful install does not clear these checks. Use trusted examples on an isolated machine.
+
+[Download verified source ZIP](https://github.com/divijkulkarni/RepoCooked/releases/download/v0.6.1/RepoCooked-0.6.1-source-d8a16c7.zip) · [SHA-256 checksum](https://github.com/divijkulkarni/RepoCooked/releases/download/v0.6.1/SHA256SUMS) · [Release notes and security findings](https://github.com/divijkulkarni/RepoCooked/releases/download/v0.6.1/RELEASE-NOTES.md)
+
+Free, downloadable source for single-user local evaluation. There is no hosted RepoCooked service. No account, OAuth setup, AI key or subscription is required. The default explanations are deterministic. [Security limits](docs/LIMITATIONS.md) · [Privacy](docs/security-and-privacy.md) · [Report security issues](SECURITY.md)
+
 ![Security overview from a Bandit and Ruff scan of the bundled Python example](docs/images/dashboard.png)
 
 This run found 24 distinct issues in an intentionally vulnerable training fixture. The risk score describes the whole repository. A critical aggregate can coexist with zero individually critical findings.
@@ -34,15 +43,9 @@ After installation, generate a [CycloneDX 1.6](https://cyclonedx.org/docs/1.6/js
 python -I backend/repocooked.py scan sample-repositories/vuln-python-app --profile quantum --format cbom
 ```
 
-## Release status · 0.6.1
-
-Free, downloadable source for single-user local evaluation. There is no hosted RepoCooked service. No account, OAuth setup, AI key or subscription is required. The default explanations are deterministic. [Security limits](docs/LIMITATIONS.md) · [Privacy](docs/security-and-privacy.md) · [Report security issues](SECURITY.md)
-
-**Only the source snapshot is available for evaluation.** Windows native, Linux desktop Docker and advanced self-hosting are on hold for distribution. Windows and Docker share outstanding npm dependency findings. Docker also has unresolved operating system findings. A successful install does not clear these checks. Use trusted examples on an isolated machine.
-
 ## Quick start
 
-[Download the current main branch ZIP](https://github.com/divijkulkarni/RepoCooked/archive/refs/heads/main.zip) and **extract it completely** into a short writable path such as `D:\RepoCooked`. This is the current development snapshot. For a particular published version, use the [Releases page](https://github.com/divijkulkarni/RepoCooked/releases) and verify its published checksum. Alternatively clone the repository with Git.
+For v0.6.1, download the verified source ZIP above and compare its SHA-256 hash with the published checksum before extracting it. **Extract it completely** into a short writable path such as `D:\RepoCooked`. The [main branch ZIP](https://github.com/divijkulkarni/RepoCooked/archive/refs/heads/main.zip) and a default Git clone track development and may differ from the prerelease.
 
 Use a 64-bit machine. Plan for 8 GB RAM, several GB of free space and internet access for the first installation. Large scans and other applications compete for memory. Start with one small scan. Never double-click or run code from a repository you are scanning.
 
