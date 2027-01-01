@@ -27,6 +27,19 @@ def main():
     elif os.path.basename(sys.argv[4]) == "gitleaks":
         # Bound Go scheduler parallelism independently of host CPU count.
         os.environ["GOMAXPROCS"] = "1"
+        # glibc can reserve a separate heap per cgo thread. Keep one arena
+        # within the existing address-space ceiling for dynamic Linux builds.
+        if sys.platform.startswith("linux"):
+            os.environ["MALLOC_ARENA_MAX"] = "1"
+
+    elif sys.platform.startswith("linux") and os.path.basename(sys.argv[4]) in {
+        "npm",
+        "npm-cli.js",
+    }:
+        # V8 otherwise reserves a large executable CodeRange even for npm
+        # audit. Disable JIT compilation without increasing the memory limit.
+        os.environ["NODE_OPTIONS"] = "--jitless --max-old-space-size=192"
+        os.environ["MALLOC_ARENA_MAX"] = "1"
 
     for kind, requested in zip(
         (resource.RLIMIT_CPU, resource.RLIMIT_AS, resource.RLIMIT_FSIZE),

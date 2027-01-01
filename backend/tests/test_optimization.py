@@ -120,3 +120,66 @@ def test_separate_semgrep_launcher_version(tmp_path, monkeypatch):
     assert adapter.get_version() == "fallback"
     (info / "RECORD").unlink()
     assert adapter.get_version() == "fallback"
+
+
+@pytest.mark.parametrize(
+    ("code", "stderr", "timed_out", "expected"),
+    [
+        (
+            2,
+            "fatal error: failed to reserve page summary memory",
+            False,
+            "memory reservation failed",
+        ),
+        (2, "runtime: cannot allocate memory", False, "memory reservation failed"),
+        (2, "runtime/cgo: pthread_create failed", False, "thread creation failed"),
+        (-9, "killed", False, "report missing"),
+        (0, "", False, "report missing"),
+        (-1, "", True, "timed out"),
+    ],
+)
+def test_gitleaks_failure_does_not_trigger_legacy_retry(
+    tmp_path, monkeypatch, code, stderr, timed_out, expected
+):
+    from app.core.security import SubprocessOutcome
+    from app.engines.analyzers import gitleaks_adapter as gl
+
+    calls = []
+
+    def run(cmd, **kwargs):
+        calls.append(cmd[1])
+        return SubprocessOutcome(code, "", stderr + " private-content", timed_out)
+
+    adapter = gl.GitleaksAdapter()
+    monkeypatch.setattr(adapter, "executable", lambda: "gitleaks")
+    monkeypatch.setattr(adapter, "get_version", lambda: "8.30.1")
+    monkeypatch.setattr(gl, "run_safe_subprocess", run)
+    result = adapter.run(tmp_path, {}, timeout=14)
+    assert calls == ["dir"]
+    assert result.status == ("timeout" if timed_out else "failed")
+    assert expected in result.message and "private-content" not in result.message
+    if not timed_out:
+        assert f"exit {code}," in result.message
+
+
+def test_gitleaks_legacy_cli_only_on_unknown_command(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    from app.core.security import SubprocessOutcome
+    from app.engines.analyzers import gitleaks_adapter as gl
+
+    calls = []
+
+    def run(cmd, **kwargs):
+        calls.append(cmd[1])
+        if cmd[1] == "dir":
+            return SubprocessOutcome(1, "", 'unknown command "dir" for "gitleaks"')
+        Path(cmd[cmd.index("--report-path") + 1]).write_text("[]")
+        return SubprocessOutcome(0, "", "")
+
+    adapter = gl.GitleaksAdapter()
+    monkeypatch.setattr(adapter, "executable", lambda: "gitleaks")
+    monkeypatch.setattr(adapter, "get_version", lambda: "8.18.0")
+    monkeypatch.setattr(gl, "run_safe_subprocess", run)
+    assert adapter.run(tmp_path, {}).status == "completed"
+    assert calls == ["dir", "detect"]

@@ -142,7 +142,14 @@ class GitleaksAdapter(AnalyzerAdapter):
                     message=f"Gitleaks timed out after {timeout}s.",
                 )
 
-            if outcome.returncode != 0 and not report_path.is_file():
+            # A runtime failure is not evidence of a legacy CLI. Retrying a
+            # failed scan as detect would discard the original exit status.
+            if (
+                outcome.returncode != 0
+                and not outcome.error
+                and not report_path.exists()
+                and 'unknown command "dir"' in outcome.stderr.lower()
+            ):
                 cmd_legacy = [
                     exe,
                     "detect",
@@ -179,6 +186,26 @@ class GitleaksAdapter(AnalyzerAdapter):
                 or not report_path.is_file()
                 or report_path.stat().st_size > 15 * 1024 * 1024
             ):
+                # Emit only fixed classifications. stderr and tool errors can
+                # contain secrets, untrusted paths or repository contents.
+                reason = "nonzero exit"
+                if outcome.error:
+                    reason = "runner error"
+                elif (
+                    "failed to reserve" in outcome.stderr
+                    or "out of memory" in outcome.stderr
+                    or "cannot allocate memory" in outcome.stderr
+                ):
+                    reason = "memory reservation failed"
+                elif (
+                    "failed to create new OS thread" in outcome.stderr
+                    or "pthread_create failed" in outcome.stderr
+                ):
+                    reason = "thread creation failed"
+                elif not report_path.is_file():
+                    reason = "report missing"
+                elif report_path.stat().st_size > 15 * 1024 * 1024:
+                    reason = "report exceeds size limit"
                 return AnalyzerResult(
                     name=self.name,
                     display_name=self.display_name,
@@ -186,7 +213,10 @@ class GitleaksAdapter(AnalyzerAdapter):
                     status="failed",
                     version=version,
                     duration_seconds=duration,
-                    message="Gitleaks did not produce a successful, size-limited report.",
+                    message=(
+                        f"Gitleaks {reason} (exit {outcome.returncode}, "
+                        f"{duration:.2f}s elapsed, {timeout}s timeout)."
+                    ),
                 )
 
             try:

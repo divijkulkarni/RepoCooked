@@ -436,3 +436,31 @@ def test_linux_semgrep_stack_reservation(tmp_path):
         assert 0 < memory <= Settings().tool_memory_mb << 20
     finally:
         tool_scope.reset(ctx)
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux process limits")
+@pytest.mark.parametrize("name", ["gitleaks", "npm", "npm-cli.js", "ruff"])
+def test_linux_scanner_reservations(tmp_path, name):
+    probe = tmp_path / name
+    probe.write_text(
+        f"#!{sys.executable} -I\n"
+        "import os, resource\n"
+        "print(os.getenv('MALLOC_ARENA_MAX'), os.getenv('NODE_OPTIONS'), "
+        "os.getenv('GOMAXPROCS'), resource.getrlimit(resource.RLIMIT_AS)[0])\n"
+    )
+    probe.chmod(0o700)
+    cfg = Settings()
+    ctx = tool_scope.set((cfg, threading.Event()))
+    try:
+        result = run_safe_subprocess([str(probe)], tmp_path, timeout=12)
+        assert result.returncode == 0, result.error
+        arena = "None" if name == "ruff" else "1"
+        node = (
+            "--jitless --max-old-space-size=192" if name.startswith("npm") else "None"
+        )
+        go = "1" if name == "gitleaks" else "None"
+        fields, memory = result.stdout.strip().rsplit(" ", 1)
+        assert fields == f"{arena} {node} {go}"
+        assert 0 < int(memory) <= cfg.tool_memory_mb << 20
+    finally:
+        tool_scope.reset(ctx)
