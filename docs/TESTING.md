@@ -1,3 +1,11 @@
+# Testing v0.6.1
+
+For local smoke checks use the [desktop quick start](../README.md#quick-start). Test a controlled Python ZIP and a repository you own. Verify the health endpoint, history after restart, foreign-origin rejection and coverage for each selected tool. The labeled Python benchmark exercises the available default tools and requires completed coverage. `backend/parity_check.py` separately exercises five offline analyzers and needs the optional tools. `--online` adds registry lookups. Never run sample applications.
+
+The [GitHub checks](../.github/workflows/checks.yml) exercise Windows installation and the Linux Compose desktop. Review the local release gate and the separate advanced image audit. An unsuccessful audit needs investigation even when a functional test passes. Compare the affected dependencies to those installed by the chosen profile.
+
+## Historical data
+
 The following verification record is for the original v0.3 build. Run `python launch.py --test` to verify this patched build locally.
 
 # Verification and limitations

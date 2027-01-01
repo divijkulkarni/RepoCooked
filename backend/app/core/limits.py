@@ -60,6 +60,8 @@ def scratch_over(home, limit):
                 total += os.lstat(os.path.join(root, name)).st_size
             except FileNotFoundError:
                 continue
-            if total > limit:
+            # Linux RLIMIT_FSIZE can stop a write at exactly the budget.
+            # A full workspace has no headroom for additional analyzer output.
+            if total >= limit:
                 return True
     return False

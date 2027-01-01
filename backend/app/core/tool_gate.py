@@ -13,6 +13,14 @@ def main():
         return subprocess.call(sys.argv[4:], stdin=subprocess.DEVNULL, shell=False)
     import resource
 
+    if sys.platform.startswith("linux") and os.path.basename(sys.argv[4]) == "semgrep":
+        # Limit per-thread stack reservations so the engine can create its
+        # helper threads within the unchanged process address-space budget.
+        soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
+        stack = 2 << 20
+        if soft == resource.RLIM_INFINITY or soft > stack:
+            resource.setrlimit(resource.RLIMIT_STACK, (stack, hard))
+
     for kind, requested in zip(
         (resource.RLIMIT_CPU, resource.RLIMIT_AS, resource.RLIMIT_FSIZE),
         map(int, sys.argv[1:4]),

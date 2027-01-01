@@ -404,3 +404,35 @@ def test_scratch_budget(tmp_path):
         assert outcome.error and "scratch" in outcome.error.lower()
     finally:
         tool_scope.reset(ctx)
+
+
+def test_scratch_ceiling_includes_partial_writes(tmp_path):
+    from app.core.limits import scratch_over
+
+    (tmp_path / "a").write_bytes(b"1234")
+    (tmp_path / "b").write_bytes(b"56")
+    assert not scratch_over(tmp_path, 7)
+    assert scratch_over(tmp_path, 6)
+    assert scratch_over(tmp_path, 5)
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux stack limits")
+def test_linux_semgrep_stack_reservation(tmp_path):
+    # A trusted stand-in reports the process limits without running a scanner.
+    probe = tmp_path / "semgrep"
+    probe.write_text(
+        f"#!{sys.executable} -I\n"
+        "import resource\n"
+        "print(resource.getrlimit(resource.RLIMIT_STACK)[0], "
+        "resource.getrlimit(resource.RLIMIT_AS)[0])\n"
+    )
+    probe.chmod(0o700)
+    ctx = tool_scope.set((Settings(), threading.Event()))
+    try:
+        result = run_safe_subprocess([str(probe)], tmp_path, timeout=12)
+        assert result.returncode == 0, result.error
+        stack, memory = map(int, result.stdout.split())
+        assert 0 < stack <= 2 << 20
+        assert 0 < memory <= Settings().tool_memory_mb << 20
+    finally:
+        tool_scope.reset(ctx)

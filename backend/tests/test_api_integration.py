@@ -18,7 +18,7 @@ def _wait_for_scan(client: TestClient, scan_id: str, timeout_s: float = 60.0) ->
         resp = client.get(f"/api/scans/{scan_id}")
         assert resp.status_code == 200
         data = resp.json()
-        if data["status"] in {"completed", "failed"}:
+        if data["status"] not in {"queued", "running"}:
             return data
         time.sleep(0.5)
     raise AssertionError(f"Scan {scan_id} did not finish within {timeout_s}s")
@@ -66,7 +66,9 @@ def test_end_to_end_sample_scan_reports_and_benchmark():
         scan_id = create_resp.json()["id"]
 
         scan = _wait_for_scan(client, scan_id)
-        assert scan["status"] == "completed"
+        assert scan["status"] == "completed", [
+            (tool["name"], tool["status"]) for tool in scan["analyzer_statuses"]
+        ]
         assert scan["total_findings"] > 0
 
         findings_resp = client.get(f"/api/findings/{scan_id}")
