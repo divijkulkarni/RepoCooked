@@ -23,10 +23,10 @@ BIN = ENV / ("Scripts" if os.name == "nt" else "bin")
 PYTHON = BIN / ("python.exe" if os.name == "nt" else "python")
 # Use the same compatible tar patch as the Linux runtime. Never run npm
 # from the user profile to bootstrap this project on Windows.
-NPM_HOME = ENV / "npm-11.21.3-tar-7.5.24"
+NPM_HOME = ENV / "npm-12.2.3-tar-7.5.24"
 NPM = str(NPM_HOME / "npm.cmd") if os.name == "nt" else shutil.which("npm")
 PINNED_TOOLS = {
-    "npm": ("11.21.3", "sha512", "e427fe8c4f9772d6e11ffce338ea970be8adcbb79e73f4e4938425dfcb5feb0fb586da76c183c7984e1cd51d44b370d8db6ec0735e3e48bae5609c2406271b4e"),
+    "npm": ("12.2.3", "sha512", "a2f98d4517bbe89bdca7513a88e78f43a1fd66be1730eaea81f69e18d86d46f3f75d29762e8fdaf42d4de7f8d194b2ebb2a09e9bfa268067591e96796baca7d5"),
     "tar": ("7.5.24", "sha256", "c6720e7bb10839d1bc01261741b12ec0e5f46d16f15f5e5691ce6bae561d85f6"),
 }
 
@@ -62,9 +62,19 @@ def prepare_windows_npm():
     if not node:
         raise RuntimeError("Install Node.js 22.9 or later.")
     version = subprocess.check_output([node, "--version"], text=True).strip()
-    major, minor = map(int, version.lstrip("v").split(".")[:2])
-    if (major, minor) < (22, 9) and not (major == 20 and minor >= 17):
-        raise RuntimeError("The pinned Windows npm requires Node.js 22.9 or later.")
+    parts = [int(p) for p in version.lstrip("v").split(".")[:3]]
+    while len(parts) < 3:
+        parts.append(0)
+    major, minor, patch = parts
+    supported = (
+        (major == 22 and (minor, patch) >= (22, 2))
+        or (major == 24 and (minor, patch) >= (15, 0))
+        or major >= 26
+    )
+    if not supported:
+        raise RuntimeError(
+            "The pinned Windows npm 12.2.3 requires Node.js >=22.22.2, >=24.15.0, or >=26.0.0."
+        )
     if not (NPM_HOME / "npm.cmd").is_file():
         print("Installing project-local npm and tar…", flush=True)
         with tempfile.TemporaryDirectory(dir=ENV) as tmp:

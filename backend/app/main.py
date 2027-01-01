@@ -62,18 +62,19 @@ def create_app(*, desktop: bool = False) -> FastAPI:
         redoc_url=None if cfg.app_env == "production" else "/redoc",
     )
 
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=cfg.cors_origin_list,
-        allow_credentials=False,
-        allow_methods=["GET", "POST", "OPTIONS"],
-        allow_headers=[
-            "Content-Type",
-            "Authorization",
-            "X-Scan-Options",
-            "X-Upload-ID",
-        ],
-    )
+    if not desktop:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=cfg.cors_origin_list,
+            allow_credentials=False,
+            allow_methods=["GET", "POST", "OPTIONS"],
+            allow_headers=[
+                "Content-Type",
+                "Authorization",
+                "X-Scan-Options",
+                "X-Upload-ID",
+            ],
+        )
 
     writes = deque()
     mutex = Lock()

@@ -18,7 +18,7 @@ from app.ai.reasoning_engine import generate_finding_explanation
 from app.core.config import Settings, get_settings
 from app.core.database import SessionLocal
 from app.core.display import coverage
-from app.core.limits import scan_workspace, tool_scope
+from app.core.limits import last_isolation, scan_workspace, tool_scope
 from app.core.security import SecurityValidationError, redact_secrets
 from app.engines.analyzers import get_all_adapters
 from app.engines.analyzers.base import AnalyzerResult
@@ -275,10 +275,11 @@ def execute_scan_job(
             limits = tool_scope.set(
                 (cfg, stop) if cfg.app_env != "production" else None
             )
+            iso_token = last_isolation.set("")
             try:
                 from app.services.analyzer_slots import run_with_budget
 
-                return run_with_budget(
+                result = run_with_budget(
                     adapter,
                     lambda budget: plan.run(adapter, detected_langs, timeout=budget),
                     stop,
@@ -286,6 +287,10 @@ def execute_scan_job(
                     cfg.analyzer_timeout_seconds,
                     cfg.app_env != "production" and not cfg.sandbox_image,
                 )
+                iso = last_isolation.get()
+                if iso and "isolation" not in result.diagnostics:
+                    result.diagnostics = {**result.diagnostics, "isolation": iso}
+                return result
             except TimeoutError:
                 return status("timeout", "Scan deadline reached before execution.")
             except (
@@ -309,6 +314,7 @@ def execute_scan_job(
                     "failed", "Analyzer failed while processing this snapshot."
                 )
             finally:
+                last_isolation.reset(iso_token)
                 tool_scope.reset(limits)
                 scan_workspace.reset(location)
 

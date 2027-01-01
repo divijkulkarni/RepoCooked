@@ -18,7 +18,15 @@ from pathlib import Path
 from threading import Event, Thread
 from urllib.parse import urlparse
 
-from app.core.limits import attach_job, scan_workspace, scratch_over, tool_scope, wrap
+from app.core.limits import (
+    attach_job,
+    last_isolation,
+    sandbox_policy,
+    scan_workspace,
+    scratch_over,
+    tool_scope,
+    wrap,
+)
 
 analyzer_deadline = ContextVar("analyzer_deadline", default=None)
 logger = logging.getLogger(__name__)
@@ -69,7 +77,6 @@ _CHILD_KEYS = {
     "LC_ALL",
     "SSL_CERT_FILE",
     "SSL_CERT_DIR",
-    "LOCALAPPDATA",
 }
 
 
@@ -355,10 +362,23 @@ def run_safe_subprocess(
     timeout: int = 120,
     extra_env: dict[str, str] | None = None,
     max_output_bytes: int = 15 * 1024 * 1024,
+    *,
+    read_only_dirs: Sequence[Path] = (),
+    writable_dirs: Sequence[Path] = (),
+    allow_network: bool = False,
 ) -> SubprocessOutcome:
     """Execute a subprocess without shell interpolation, with scrubbed env and strict timeout."""
     if not cmd or not isinstance(cmd, (list, tuple)):
         raise ValueError("Command must be a non-empty list or tuple of arguments.")
+
+    policy = sandbox_policy.get()
+    if policy is not None:
+        p_ro, p_rw, p_net = policy
+        if not read_only_dirs:
+            read_only_dirs = p_ro
+        if not writable_dirs:
+            writable_dirs = p_rw
+        allow_network = allow_network or p_net
 
     deadline = analyzer_deadline.get()
     if deadline is not None:
@@ -398,10 +418,29 @@ def run_safe_subprocess(
             RAYON_NUM_THREADS="2",
             NPM_CONFIG_USERCONFIG=os.path.join(home, ".npmrc"),
         )
-        return _run(cmd, cwd, timeout, env, max_output_bytes)
+        return _run(
+            cmd,
+            cwd,
+            timeout,
+            env,
+            max_output_bytes,
+            read_only_dirs=read_only_dirs,
+            writable_dirs=writable_dirs,
+            allow_network=allow_network,
+        )
 
 
-def _run(cmd, cwd, timeout, env, max_output_bytes):
+def _run(
+    cmd,
+    cwd,
+    timeout,
+    env,
+    max_output_bytes,
+    *,
+    read_only_dirs=(),
+    writable_dirs=(),
+    allow_network=False,
+):
 
     scope = tool_scope.get()
     job = None
@@ -409,6 +448,73 @@ def _run(cmd, cwd, timeout, env, max_output_bytes):
         cfg, stop = scope
         if stop.is_set():
             return SubprocessOutcome(-1, "", "", error="Scan cancelled.")
+        mode = getattr(cfg, "sandbox_mode", "auto")
+        if os.name == "nt" and mode in {"auto", "appcontainer"}:
+            from app.core.win_sandbox import (
+                SandboxUnavailableError,
+                can_sandbox_executable,
+                prepare_npm_appcontainer_cmd,
+                run_in_appcontainer,
+            )
+
+            cmd_list = [str(part) for part in cmd]
+            npm_rewrite = prepare_npm_appcontainer_cmd(cmd_list)
+            extra_rx: list[Path] = []
+            eligible = False
+            if npm_rewrite is not None:
+                cmd_list, extra_rx = npm_rewrite
+                eligible = True
+            else:
+                eligible, extra_rx = can_sandbox_executable(cmd_list[0])
+            if eligible:
+                ro = [*read_only_dirs, *extra_rx]
+                try:
+                    last_isolation.set(
+                        "appcontainer-net" if allow_network else "appcontainer-offline"
+                    )
+                    return run_in_appcontainer(
+                        cmd_list,
+                        cwd,
+                        env["HOME"],
+                        timeout,
+                        env,
+                        cfg,
+                        stop,
+                        read_only_dirs=ro,
+                        writable_dirs=writable_dirs,
+                        allow_network=allow_network,
+                        max_output_bytes=max_output_bytes,
+                    )
+                except (
+                    SandboxUnavailableError,
+                    OSError,
+                    subprocess.SubprocessError,
+                ) as exc:
+                    # A supported tool must not silently retry outside its sandbox.
+                    last_isolation.set("failed-closed")
+                    logger.warning("AppContainer setup failed (%s)", type(exc).__name__)
+                    return SubprocessOutcome(
+                        -1, "", "", error="Windows AppContainer setup failed."
+                    )
+            elif mode == "appcontainer":
+                last_isolation.set("failed-closed")
+                return SubprocessOutcome(
+                    -1,
+                    "",
+                    "",
+                    error=(
+                        "Windows AppContainer required but this analyzer runtime is not "
+                        "accessible inside an AppContainer without altering system Python ACLs."
+                    ),
+                )
+        if os.name == "nt":
+            last_isolation.set("unsandboxed-job")
+        elif os.getenv("RC_RUNNER_MODE") == "offline":
+            last_isolation.set("linux-runner-offline")
+        elif os.getenv("RC_RUNNER_MODE") == "advisory":
+            last_isolation.set("linux-runner-advisory")
+        else:
+            last_isolation.set("linux-rlimit")
         cmd = wrap(cmd, cfg)
     popen_kwargs: dict = {
         "args": [str(part) for part in cmd],

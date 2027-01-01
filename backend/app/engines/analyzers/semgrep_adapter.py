@@ -249,7 +249,13 @@ class SemgrepAdapter(AnalyzerAdapter):
             if release and int(release[1]) >= 190:
                 cmd.extend(["--project-root", str(repo_path.resolve())])
         cmd.append(str(repo_path))
-        outcome = run_safe_subprocess(cmd, cwd=repo_path, timeout=timeout)
+        outcome = run_safe_subprocess(
+            cmd,
+            cwd=repo_path,
+            timeout=timeout,
+            read_only_dirs=[repo_path, BUNDLED_RULES_PATH.parent],
+            allow_network=False,
+        )
         duration = time.perf_counter() - t0
 
         return interpret(

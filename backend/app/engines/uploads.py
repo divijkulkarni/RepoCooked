@@ -20,7 +20,11 @@ from starlette.concurrency import run_in_threadpool
 
 from app.core.limits import scan_workspace
 from app.core.security import SecurityValidationError
-from app.engines.ingestion import IngestedRepository, safe_extract_zip
+from app.engines.ingestion import (
+    IngestedRepository,
+    _make_ipc_readable,
+    safe_extract_zip,
+)
 
 _slots = BoundedSemaphore(2)
 
@@ -321,6 +325,7 @@ def ingest(key, cfg, expected_digest=None):
             )
             if not paths:
                 raise SecurityValidationError("No supported files in ZIP.")
+            _make_ipc_readable(root)
             return IngestedRepository(
                 root_dir=root,
                 owner="uploads",

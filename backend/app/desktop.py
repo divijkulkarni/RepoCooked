@@ -31,16 +31,28 @@ def desktop_app(folder: Path):
             request.client is None or request.client.host not in {"127.0.0.1", "::1"}
         ):
             return JSONResponse({"detail": "Loopback access required."}, 403)
+        host = request.headers.get("host", "")
+        expected_origin = "http://" + host
         origin = request.headers.get("origin")
-        if origin is not None and origin != "http://" + request.headers.get("host", ""):
+        if origin is not None and origin != expected_origin:
             return JSONResponse({"detail": "Use the desktop origin."}, 403)
-        if (
-            request.url.path.startswith("/api/")
-            and request.headers.get("sec-fetch-site") == "cross-site"
-        ):
-            return JSONResponse(
-                {"detail": "Cross-site API requests are disabled."}, 403
-            )
+        if request.url.path.startswith("/api/"):
+            fetch_site = (request.headers.get("sec-fetch-site") or "").lower()
+            if fetch_site in {"cross-site", "same-site"}:
+                return JSONResponse(
+                    {"detail": "Cross-site or cross-port API requests are disabled."},
+                    403,
+                )
+            if request.method not in {"GET", "HEAD", "OPTIONS"}:
+                referer = request.headers.get("referer")
+                if (
+                    referer is not None
+                    and referer != expected_origin
+                    and not referer.startswith(expected_origin + "/")
+                ):
+                    return JSONResponse(
+                        {"detail": "Invalid request referer origin."}, 403
+                    )
         return await call_next(request)
 
     @application.get("/third-party-notices.txt", include_in_schema=False)

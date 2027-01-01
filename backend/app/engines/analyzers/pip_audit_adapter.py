@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from typing import Any, ClassVar
 
-from app.core.limits import scan_workspace
+from app.core.limits import sandbox_policy, scan_workspace
 from app.core.security import run_safe_subprocess
 from app.engines.analyzers.base import AnalyzerAdapter, AnalyzerResult
 from app.engines.normalizer import NormalizedFinding, normalize_relative_path
@@ -200,7 +200,13 @@ class PipAuditAdapter(AnalyzerAdapter):
                     "--progress-spinner",
                     "off",
                 ]
-                outcome = run_safe_subprocess(cmd, cwd=tmp, timeout=per_file_timeout)
+                pol = sandbox_policy.set(([Path(tmp)], [], True))
+                try:
+                    outcome = run_safe_subprocess(
+                        cmd, cwd=tmp, timeout=per_file_timeout
+                    )
+                finally:
+                    sandbox_policy.reset(pol)
             if outcome.timed_out:
                 timed_out = True
                 errors.append(f"{rel}: timed out")

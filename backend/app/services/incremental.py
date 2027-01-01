@@ -80,6 +80,7 @@ def signature(cfg, files, selected):
             cfg.max_parsed_files,
             cfg.local_excludes,
             getattr(cfg, "sandbox_image", ""),
+            getattr(cfg, "sandbox_mode", "auto"),
         ]
     )
 
@@ -171,7 +172,16 @@ class Plan:
                 from app.engines.sandbox import isolated
 
                 return isolated(adapter, root, self.cfg, timeout)
-            if self.cfg.app_env == "production" and os.getenv("RC_ANALYZER_IPC") == "1":
+            if getattr(self.cfg, "sandbox_mode", "auto") == "docker":
+                return AnalyzerResult(
+                    adapter.name,
+                    adapter.display_name,
+                    adapter.target_languages,
+                    "unavailable",
+                    message="Docker sandbox mode requires SANDBOX_IMAGE. Failing closed.",
+                    diagnostics={"isolation": "failed-closed"},
+                )
+            if os.getenv("RC_ANALYZER_IPC") == "1":
                 from app.engines.runner import analyze
 
                 try:
@@ -183,6 +193,7 @@ class Plan:
                         adapter.target_languages,
                         "failed",
                         message="Isolated analyzer unavailable or timed out.",
+                        diagnostics={"isolation": "failed-closed"},
                     )
             return adapter.run(root, langs, timeout=timeout)
 
@@ -261,6 +272,8 @@ class Plan:
                 dir=scan_workspace.get(), prefix="rc_delta_"
             ) as folder:
                 target = Path(folder)
+                if os.getenv("RC_ANALYZER_IPC") == "1" and os.name != "nt":
+                    os.chmod(target, 0o750)
                 for rel in sorted(self.changed):
                     if time.monotonic() - start >= timeout:
                         return AnalyzerResult(
@@ -272,6 +285,12 @@ class Plan:
                     path = target / rel
                     path.parent.mkdir(parents=True, exist_ok=True)
                     copyfile(self.root / rel, path)
+                    if os.getenv("RC_ANALYZER_IPC") == "1" and os.name != "nt":
+                        os.chmod(path, 0o640)
+                        parent = path.parent
+                        while parent != target:
+                            os.chmod(parent, 0o750)
+                            parent = parent.parent
                 result = invoke(target)
                 if result.status != "completed" or any(
                     f.file_path not in self.changed for f in result.findings

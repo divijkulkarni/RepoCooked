@@ -85,7 +85,8 @@ class GitleaksAdapter(AnalyzerAdapter):
         exe = self.executable()
         if not exe:
             return None
-        outcome = run_safe_subprocess([exe, "version"], cwd=Path.cwd(), timeout=10)
+        with tempfile.TemporaryDirectory(prefix="rc_ver_") as empty_dir:
+            outcome = run_safe_subprocess([exe, "version"], cwd=empty_dir, timeout=10)
         if outcome.returncode != 0 or outcome.timed_out or outcome.error:
             return None
         raw = (outcome.stdout or outcome.stderr or "").strip()
@@ -128,7 +129,12 @@ class GitleaksAdapter(AnalyzerAdapter):
                 "--redact",
             ]
             outcome = run_safe_subprocess(
-                cmd_primary, cwd=report_path.parent, timeout=timeout
+                cmd_primary,
+                cwd=report_path.parent,
+                timeout=timeout,
+                read_only_dirs=[repo_path],
+                writable_dirs=[report_path.parent],
+                allow_network=False,
             )
 
             if outcome.timed_out:
@@ -165,7 +171,12 @@ class GitleaksAdapter(AnalyzerAdapter):
                     "--redact",
                 ]
                 outcome = run_safe_subprocess(
-                    cmd_legacy, cwd=report_path.parent, timeout=timeout
+                    cmd_legacy,
+                    cwd=report_path.parent,
+                    timeout=timeout,
+                    read_only_dirs=[repo_path],
+                    writable_dirs=[report_path.parent],
+                    allow_network=False,
                 )
 
             duration = time.perf_counter() - t0

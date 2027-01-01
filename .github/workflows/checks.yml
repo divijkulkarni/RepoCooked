@@ -110,7 +110,7 @@ jobs:
           python-version: '3.12'
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '22'
+          node-version: '24'
       - name: Install from clean Windows checkout
         shell: cmd
         run: |
@@ -130,10 +130,12 @@ jobs:
       - name: Local Linux desktop without GitHub credentials
         run: |
           docker compose config -q
-          docker compose up --build -d --wait --wait-timeout 180
+          docker compose build desktop egress
+          docker compose up -d --wait --wait-timeout 180
           curl -fsS http://127.0.0.1:8765/api/ready
           curl -fsS http://127.0.0.1:8765/home | grep -q '/assets/'
           test "$(docker compose port desktop 8000)" = "127.0.0.1:8765"
+          docker compose exec -T runner python -c "import os, socket; assert os.getuid()==65534; assert not os.path.exists('/state/repocooked.db'); assert not os.path.exists('/var/run/docker.sock'); print('runner boundary ok')"
       - name: Check the offline tool process
         run: |
           image=$(docker compose images -q desktop | head -1)

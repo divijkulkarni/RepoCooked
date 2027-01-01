@@ -1,8 +1,12 @@
 FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS node
+ADD --checksum=sha256:fa0711dd513fa1386bbad3962a292cb813461cb57dedf07d6eb7efe76dffe897 https://registry.npmjs.org/npm/-/npm-12.2.3.tgz /tmp/npm.tgz
 ADD --checksum=sha256:c6720e7bb10839d1bc01261741b12ec0e5f46d16f15f5e5691ce6bae561d85f6 https://registry.npmjs.org/tar/-/tar-7.5.24.tgz /tmp/tar.tgz
-RUN cd /usr/local/lib/node_modules/npm/node_modules && mv tar /tmp/vendor-tar && mkdir tar && \
+RUN mv /usr/local/lib/node_modules/npm /tmp/vendor-npm && mkdir -p /usr/local/lib/node_modules/npm && \
+    tar -xzf /tmp/npm.tgz -C /usr/local/lib/node_modules/npm --strip-components=1 && \
+    cd /usr/local/lib/node_modules/npm/node_modules && mv tar /tmp/vendor-tar && mkdir tar && \
     tar -xzf /tmp/tar.tgz -C tar --strip-components=1 && \
-    node -e "const a=require('./tar/package.json'),b=require('/tmp/vendor-tar/package.json'); if(a.version!=='7.5.24'||JSON.stringify(a.dependencies)!==JSON.stringify(b.dependencies)) process.exit(1)" && npm --version
+    node -e "const a=require('./tar/package.json'),b=require('/tmp/vendor-tar/package.json'),p=require('./promzard/package.json'),n=require('../package.json'); if(n.version!=='12.2.3'||a.version!=='7.5.24'||p.version!=='4.0.0'||JSON.stringify(a.dependencies)!==JSON.stringify(b.dependencies)) process.exit(1)" && \
+    rm -rf /tmp/vendor-npm /tmp/vendor-tar /tmp/npm.tgz /tmp/tar.tgz && npm --version
 
 FROM python:3.12-slim@sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76 AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_DISABLE_PIP_VERSION_CHECK=1

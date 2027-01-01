@@ -293,6 +293,29 @@ def _record_file(rel, data, hashes, measurements, source_types):
         source_types[rel] = classify(rel, data[:8192].decode("utf8", "ignore"))
 
 
+def _make_ipc_readable(root: Path) -> None:
+    """When snapshots are mounted read-only into an unprivileged runner container,
+    make only the extracted snapshot tree group-readable (0o750 dirs / 0o640 files)."""
+    if os.getenv("RC_ANALYZER_IPC") != "1" or os.name == "nt":
+        return
+    for parent in (root.parent, root):
+        try:
+            os.chmod(parent, 0o750)
+        except OSError:
+            pass
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        for d in dirnames:
+            try:
+                os.chmod(os.path.join(dirpath, d), 0o750)
+            except OSError:
+                pass
+        for f in filenames:
+            try:
+                os.chmod(os.path.join(dirpath, f), 0o640)
+            except OSError:
+                pass
+
+
 def safe_extract_zip(
     zip_path: Path,
     dest_dir: Path,
@@ -553,6 +576,7 @@ def ingest_github_repository(
         )
         archive_path.unlink(missing_ok=True)
 
+        _make_ipc_readable(extract_dir)
         return IngestedRepository(
             root_dir=extract_dir,
             owner=parsed.owner,
@@ -723,6 +747,7 @@ def ingest_local_sample(
             file_paths.append(rel_posix)
             total_bytes += len(data)
 
+        _make_ipc_readable(extract_dir)
         return IngestedRepository(
             root_dir=extract_dir,
             owner="codeguard-samples",

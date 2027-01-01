@@ -46,7 +46,7 @@ Use a 64-bit machine. Plan for 8 GB RAM, several GB of free space and internet a
 
 ### Windows
 
-1. Install [Python 3.12 x64](https://www.python.org/downloads/windows/) with the Windows `py` launcher and [Node.js 22.9 or later in the 22.x line](https://nodejs.org/en/download). Open a new terminal after installation.
+1. Install [Python 3.12 x64](https://www.python.org/downloads/windows/) with the Windows `py` launcher and [Node.js 22.22.2+, 24.15.0+, or 26.0.0+](https://nodejs.org/en/download). Open a new terminal after installation.
 2. Double-click **Start-RepoCooked.cmd** from the extracted folder. It creates a project virtual environment, installs dependencies and builds the interface. Keep the window open.
 3. Open [RepoCooked](http://127.0.0.1:8765/home) after the server starts. Stop it with Ctrl+C. Run the same file to start again.
 
@@ -58,24 +58,29 @@ For setup diagnostics, use PowerShell in that folder.
 .\Start-RepoCooked.cmd --port 8766
 ~~~
 
-The last command uses port 8766 if 8765 is busy. Use `--rebuild` to refresh dependencies. Default Windows installation requests Bandit, Ruff and pip-audit. The Windows launcher downloads integrity-checked npm 11.21.3 with tar 7.5.24 into the project virtual environment. It uses this copy for the build and scanner without changing global npm. Known dependency advisories remain. Direct CLI use outside the launcher may resolve the host npm. Gitleaks is detected on PATH. Semgrep is optional via `--with-semgrep` because its additional dependencies have unresolved advisories. Already-installed tools remain discoverable. Review tool availability and partial coverage before relying on results. History stays in `backend/codeguard.db` by default.
+The last command uses port 8766 if 8765 is busy. Use `--rebuild` to refresh dependencies. Default Windows installation requests Bandit, Ruff and pip-audit. The Windows launcher downloads integrity-checked npm 12.2.3 (with promzard 4.0.0) and tar 7.5.24 into the project virtual environment. It uses this copy for the build and scanner without changing global npm. Remaining `tar` 7.x advisories stay visible until upstream npm supports `tar` 8.x. Direct CLI use outside the launcher may resolve the host npm. Gitleaks is detected on PATH. Semgrep is optional via `--with-semgrep` because its additional dependencies have unresolved advisories. Already-installed tools remain discoverable.
+
+Windows `SANDBOX_MODE=auto` uses a per-invocation AppContainer for eligible binaries such as Ruff, Gitleaks and the project npm CLI. Each gets Job Object limits, a temporary home and read access to the required tool and input paths. Offline tools receive no network capability. Advisory tools receive `internetClient`, which does not restrict destinations to a registry allowlist. If AppContainer setup fails for an eligible tool, that invocation fails closed. Ineligible runtimes, including some user-installed Python tools, can run as `unsandboxed-job` under the user's permissions. Set `SANDBOX_MODE=appcontainer` to require isolation and check for incomplete results. History stays in `backend/codeguard.db` by default.
 
 ### Linux with Docker
 
 Use Docker Engine with BuildKit and Compose v2 on Linux x86-64. No host Python, Node, GitHub login, Redis or external database is needed. From the checkout root run
 
 ~~~bash
-docker compose -f compose.local.yml up --build -d --wait
+docker compose -f compose.local.yml build desktop egress
+docker compose -f compose.local.yml up -d --wait
 docker compose -f compose.local.yml ps
 ~~~
 
 Open [RepoCooked](http://127.0.0.1:8765/home). To stop, run `docker compose -f compose.local.yml stop`. Use `docker compose -f compose.local.yml up -d --wait` to resume. Scan history is in the project’s `history` volume. Keep this volume and back it up before upgrading. The service binds the published port to IPv4 loopback. Never expose it through a remote proxy or attach untrusted containers to its network.
 
+The Linux desktop stack separates execution into four minimal containers: `desktop` (loopback HTTP + SQLite `/state`), `runner` (non-root `65534:1000`, `network_mode: none`, seccomp profile, read-only `/snapshots`, no `/state` DB mount), `advisory-runner` (`pip-audit`/`npm-audit` only, internal network reaching only the `egress` allowlist proxy), and `egress` (minimal Alpine HTTPS CONNECT relay limited to `pypi.org`, `files.pythonhosted.org`, and `registry.npmjs.org`).
+
 ### First scan
 
-Open [Scanner](http://127.0.0.1:8765/scanner). Choose the built-in `vuln-python-app` fixture, a public GitHub repository you may review, or a ZIP up to 50 MiB. Select Bandit and Ruff for the Python example and run Standard Security. Check each analyzer status. GitHub URLs and network advisory tools need internet access. A ZIP with local tools can be scanned without provider credentials.
+Open [Scanner](http://127.0.0.1:8765/scanner). Choose the built-in `vuln-python-app` fixture, a public GitHub repository you may review, or a ZIP up to 50 MiB. Select Bandit and Ruff for the Python example and run Standard Security. Check each analyzer status and its reported `isolation` boundary. GitHub URLs and network advisory tools need internet access. A ZIP with local tools can be scanned without provider credentials.
 
-Only use trusted input on the desktop. Native tools inherit your user privileges. Docker separates the application from the host but the local analyzers share its filesystem, history and outbound network. For unfamiliar repositories use a disposable VM with no secrets or personal mounts and restrict egress. The [advanced authenticated profile](docs/PRODUCTION-CANDIDATE.md) is optional, supports Standard only and has separate verification requirements.
+For unfamiliar or hostile repositories, set `SANDBOX_MODE=appcontainer` or `SANDBOX_MODE=docker` (or use a disposable VM with no secrets or personal mounts). The [advanced authenticated profile](docs/PRODUCTION-CANDIDATE.md) is optional, supports Standard only and has separate verification requirements.
 
 [Analyzer coverage](docs/ANALYZERS.md) · [Settings](docs/ENVIRONMENT.md) · [Architecture](docs/architecture.md) · [Recovery](docs/RECOVERY.md)
 
@@ -164,7 +169,7 @@ In the browser, choose **Full** to rebuild a baseline, **Auto** for repeats or *
 
 ## Security
 
-Use trusted input in native mode. Scrubbed credentials, temporary homes and execution budgets reduce exposure. Native tools retain OS filesystem and network access. The optional offline runner requires a trusted local image ID and requests read-only source, restricted resources and no external networking. Host ingestion and metadata parsing remain outside that container. **Live container isolation remains unverified.**
+Only process trusted inputs in native mode. AppContainers can read resources granted to all application packages, and tools outside them retain user-level access. The Linux desktop separates analyzer processes from history and uses a read-only snapshot volume shared by the runners. This does not provide per-job confidentiality. Repository ingestion and metadata parsing still run in the application. Use a disposable restricted VM for unfamiliar repositories.
 
 Explanations default to local templates. Optional AI requests use classification metadata and omit code, paths and evidence. Detected secrets bypass external AI. Advisory services may receive private package names and versions. Reports and excerpts can be sensitive. See the [threat model](docs/THREAT-MODEL.md) and [disclosure policy](SECURITY.md).
 

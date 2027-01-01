@@ -67,6 +67,12 @@ def test_npm_transient_budget(monkeypatch, tmp_path, detail, attempts):
     budgets = []
 
     def execute(cmd, cwd, timeout):
+        from app.core.limits import sandbox_policy
+
+        read_only_dirs, writable_dirs, allow_network = sandbox_policy.get()
+        assert not writable_dirs
+        assert allow_network is True and len(read_only_dirs) == 1
+        assert str(read_only_dirs[0]) == str(cwd) and str(cwd) != str(tmp_path)
         budgets.append(timeout)
         assert "--ignore-scripts" in cmd
         return SimpleNamespace(

@@ -160,6 +160,12 @@ def test_audits(tmp_path, monkeypatch):
     (tmp_path / "constraints.txt").write_text("sample==1.2")
 
     def check(cmd, cwd, timeout):
+        from app.core.limits import sandbox_policy
+
+        read_only_dirs, writable_dirs, allow_network = sandbox_policy.get()
+        assert not writable_dirs
+        assert allow_network is True and len(read_only_dirs) == 1
+        assert str(read_only_dirs[0]) == str(cwd) and str(cwd) != str(tmp_path)
         from pathlib import Path
 
         assert Path(cmd[2]).read_text() == "sample==1.2" and "--disable-pip" in cmd

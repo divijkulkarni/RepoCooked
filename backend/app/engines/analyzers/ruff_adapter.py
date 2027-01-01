@@ -134,7 +134,13 @@ class RuffAdapter(AnalyzerAdapter):
         ]
         t0 = time.perf_counter()
         version = self.get_version()
-        outcome = run_safe_subprocess(cmd, cwd=repo_path, timeout=timeout)
+        outcome = run_safe_subprocess(
+            cmd,
+            cwd=repo_path,
+            timeout=timeout,
+            read_only_dirs=[repo_path],
+            allow_network=False,
+        )
         duration = time.perf_counter() - t0
 
         if outcome.timed_out:

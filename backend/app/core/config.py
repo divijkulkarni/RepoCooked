@@ -54,6 +54,7 @@ class Settings(BaseSettings):
     local_writes_per_minute: int = Field(default=120, ge=1, le=10000)
     lock_advisories: bool = False
     sandbox_image: str = Field(default="", pattern=r"^(?:sha256:[0-9a-f]{64})?$")
+    sandbox_mode: Literal["auto", "docker", "appcontainer", "job"] = "auto"
     tool_memory_mb: int = Field(default=1024, ge=128, le=8192)
     tool_cpu_seconds: int = Field(default=90, ge=1, le=3600)
     tool_scratch_mb: int = Field(default=64, ge=8, le=1024)

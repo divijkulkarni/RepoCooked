@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from typing import Any, ClassVar
 
-from app.core.limits import scan_workspace, tool_scope
+from app.core.limits import sandbox_policy, scan_workspace, tool_scope
 from app.core.security import run_safe_subprocess
 from app.engines.analyzers.base import AnalyzerAdapter, AnalyzerResult
 from app.engines.normalizer import NormalizedFinding, normalize_relative_path
@@ -206,9 +206,15 @@ class NpmAuditAdapter(AnalyzerAdapter):
                 detail = ""
                 for attempt in range(2):
                     attempts += 1
-                    outcome = run_safe_subprocess(
-                        cmd, cwd=tmp, timeout=max(0.01, end - time.perf_counter())
-                    )
+                    pol = sandbox_policy.set(([Path(tmp)], [], True))
+                    try:
+                        outcome = run_safe_subprocess(
+                            cmd,
+                            cwd=tmp,
+                            timeout=max(0.01, end - time.perf_counter()),
+                        )
+                    finally:
+                        sandbox_policy.reset(pol)
                     match = re.search(
                         r"\b(ETIMEDOUT|ECONNRESET|EAI_AGAIN|ENOTFOUND|ECONNREFUSED|E429|E50[234])\b",
                         (outcome.stderr or "")[:2048] + (outcome.stdout or "")[:1024],

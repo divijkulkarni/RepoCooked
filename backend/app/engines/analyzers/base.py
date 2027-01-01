@@ -7,6 +7,7 @@ import shutil
 import site
 import sys
 import sysconfig
+import tempfile
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -86,7 +87,8 @@ class AnalyzerAdapter(ABC):
         exe = self.executable()
         if not exe:
             return None
-        outcome = run_safe_subprocess([exe, "--version"], cwd=Path.cwd(), timeout=10)
+        with tempfile.TemporaryDirectory(prefix="rc_ver_") as empty_dir:
+            outcome = run_safe_subprocess([exe, "--version"], cwd=empty_dir, timeout=10)
         if outcome.returncode != 0 or outcome.timed_out or outcome.error:
             return None
         raw = (outcome.stdout or outcome.stderr or "").strip()

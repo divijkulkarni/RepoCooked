@@ -158,7 +158,10 @@ def _cleanup(token):
 @contextmanager
 def workspace(token):
     folder = _folder(token)
-    folder.mkdir(mode=0o700)
+    mode = 0o750 if os.getenv("RC_ANALYZER_IPC") == "1" and os.name != "nt" else 0o700
+    folder.mkdir(mode=mode)
+    if mode == 0o750:
+        os.chmod(folder, 0o750)
     context = scan_workspace.set(folder)
     try:
         yield

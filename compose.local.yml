@@ -1,6 +1,20 @@
 name: repocooked-local
+x-runner-base: &runner_base
+  init: true
+  read_only: true
+  user: "65534:1000"
+  cap_drop: [ALL]
+  security_opt:
+    - "no-new-privileges:true"
+    - "seccomp:./docker/seccomp-scanner.json"
+  tmpfs: ["/tmp:size=256m,noexec,nosuid,nodev"]
+  logging:
+    driver: json-file
+    options: {max-size: "8m", max-file: "3"}
+
 services:
   desktop:
+    image: ${REPOCOOKED_DESKTOP_IMAGE:-repocooked-local-desktop:local}
     build:
       context: .
       dockerfile: backend/Dockerfile
@@ -8,24 +22,37 @@ services:
       args:
         REPOCOOKED_SOURCE_REVISION: "${REPOCOOKED_SOURCE_REVISION:-}"
     init: true
+    user: "1000:1000"
     ports: ["127.0.0.1:${REPOCOOKED_PORT:-8765}:8000"]
     environment:
       APP_ENV: local
       RC_DESKTOP_CONTAINER: "1"
+      RC_ANALYZER_IPC: "1"
+      RC_OFFLINE_SOCKET: /ipc-offline/offline.sock
+      RC_ADVISORY_SOCKET: /ipc-advisory/advisory.sock
+      TMPDIR: /snapshots
       SAMPLES_DIR: /app/sample-repositories
       DATABASE_URL: sqlite:////state/repocooked.db
       AI_PROVIDER: deterministic
       LOCAL_CONCURRENCY: "1"
       ANALYZER_CONCURRENCY: "1"
       GLOBAL_QUEUE_LIMIT: "4"
-    volumes: ["history:/state"]
+    volumes:
+      - "history:/state"
+      - "snapshots:/snapshots"
+      - "ipc_offline:/ipc-offline:ro"
+      - "ipc_advisory:/ipc-advisory:ro"
+    networks: [downloads]
+    depends_on:
+      runner: {condition: service_healthy}
+      advisory-runner: {condition: service_healthy}
     read_only: true
-    tmpfs: ["/tmp:size=512m,noexec,nosuid,nodev"]
+    tmpfs: ["/tmp:size=128m,noexec,nosuid,nodev"]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
-    pids_limit: 192
-    mem_limit: 2g
-    cpus: 2
+    pids_limit: 128
+    mem_limit: 1g
+    cpus: 1.5
     logging:
       driver: json-file
       options: {max-size: "8m", max-file: "3"}
@@ -34,5 +61,100 @@ services:
       interval: 10s
       timeout: 12s
       retries: 12
+
+  # Offline static analyzers (ruff, bandit, semgrep, gitleaks, build-policy).
+  # Zero network interfaces, no database volume, no credentials, read-only snapshots.
+  runner:
+    <<: *runner_base
+    image: ${REPOCOOKED_DESKTOP_IMAGE:-repocooked-local-desktop:local}
+    pull_policy: never
+    entrypoint: [python, -m, app.engines.runner, --mode, offline, --socket, /ipc-offline/offline.sock]
+    command: []
+    network_mode: none
+    environment:
+      HOME: /tmp
+      RC_RUNNER_MODE: offline
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+      SEMGREP_SEND_METRICS: "off"
+      SEMGREP_ENABLE_VERSION_CHECK: "0"
+    volumes:
+      - "snapshots:/snapshots:ro"
+      - "ipc_offline:/ipc-offline"
+    pids_limit: 96
+    mem_limit: 1g
+    cpus: 1.5
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /ipc-offline/offline.sock"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+
+  # Dependency advisory lookups only (pip-audit, npm-audit).
+  # Internal network reaching ONLY the allowlisted HTTPS CONNECT egress proxy.
+  advisory-runner:
+    <<: *runner_base
+    image: ${REPOCOOKED_DESKTOP_IMAGE:-repocooked-local-desktop:local}
+    pull_policy: never
+    entrypoint: [python, -m, app.engines.runner, --mode, advisory, --socket, /ipc-advisory/advisory.sock]
+    command: []
+    networks: [tools]
+    depends_on:
+      egress: {condition: service_healthy}
+    environment:
+      HOME: /tmp
+      RC_RUNNER_MODE: advisory
+      RC_ADVISORY_RELAY: "1"
+    volumes:
+      - "snapshots:/snapshots:ro"
+      - "ipc_advisory:/ipc-advisory"
+    pids_limit: 64
+    mem_limit: 512m
+    cpus: 0.75
+    healthcheck:
+      test: ["CMD-SHELL", "test -S /ipc-advisory/advisory.sock"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+
+  # Minimal stdlib allowlist relay for pypi.org, files.pythonhosted.org, registry.npmjs.org.
+  egress:
+    image: ${REPOCOOKED_EGRESS_IMAGE:-repocooked-local-egress:local}
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.egress
+    init: true
+    read_only: true
+    user: "65534:65534"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    command: [python, -m, app.egress]
+    environment:
+      RC_ADVISORY_RELAY: "1"
+    networks: [tools, relay]
+    pids_limit: 48
+    mem_limit: 96m
+    cpus: 0.5
+    tmpfs: ["/tmp:size=16m,noexec,nosuid,nodev"]
+    logging:
+      driver: json-file
+      options: {max-size: "8m", max-file: "3"}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1',3128),2).close()"]
+      interval: 10s
+      timeout: 4s
+      retries: 10
+
+networks:
+  tools: {internal: true}
+  downloads: {}
+  relay: {}
+
 volumes:
   history:
+  snapshots:
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=384m,uid=1000,gid=1000,mode=0750,nodev,nosuid,noexec"}
+  ipc_offline:
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=1m,uid=65534,gid=1000,mode=0770,nodev,nosuid,noexec"}
+  ipc_advisory:
+    driver_opts: {type: tmpfs, device: tmpfs, o: "size=1m,uid=65534,gid=1000,mode=0770,nodev,nosuid,noexec"}
